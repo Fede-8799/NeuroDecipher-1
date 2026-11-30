@@ -1,0 +1,5 @@
+============================= test session starts ==============================
+platform linux -- Python 3.8.20, pytest-7.4.4
+collected 39 items
+39 passed, 3 warnings in 13.40s
+============================= 39 passed ==============================

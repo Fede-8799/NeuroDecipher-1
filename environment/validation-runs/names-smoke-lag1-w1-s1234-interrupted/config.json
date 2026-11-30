@@ -1,0 +1,10 @@
+{
+  "corpus": "names", "preset": "smoke", "seed": 1234, "alignment": "lag1",
+  "rounds": 2, "epochs_per_round": 1, "warmup_rounds": 1,
+  "num_cognates": 455, "increment": 228, "threads": 2, "batch_size": 500,
+  "embedding": 250, "hidden": 250, "inventory": 100, "reg": 0.5,
+  "dropout": 0.5, "lr": 0.005, "momentum": 0.9, "capacity": 1,
+  "top_k": 5, "eval_interval": 2,
+  "corpus_sha256": "525d035799ba0422e3d28e0584c5b564d0599f7f2c57a7b1df08ff89787cbd6f",
+  "source_manifest_sha256": "f66c6eeb37cbb7086ae7a984d07ca6a851f2281cb087211761a8fa7284f95e94"
+}

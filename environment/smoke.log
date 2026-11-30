@@ -1,0 +1,9 @@
+PASS: weights, Adam state and all CPU RNG states exactly equal after interruption/resume (4+6 vs 10).
+
+Full trainer smoke: continuous and interrupted/resumed runs each completed 2 rounds, one epoch per round. Final compare_resume.py failed:
+Traceback (most recent call last):
+  File "compare_resume.py", line 5, in <module>
+    assert equal(x[k],y[k]), f'Mismatch: {k}'
+AssertionError: Mismatch: model
+
+Overall smoke.sh exit code: 1. End-to-end trainer resume is NOT bitwise reproducible in this run. No changes or workaround applied. Benchmark not started.
