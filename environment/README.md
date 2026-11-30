@@ -16,6 +16,8 @@ Usare `set -o pipefail` se si invocano i comandi con tee. Non passare all'addest
 
 Per l’analisi della divergenza e i confronti controllati, vedere `DIAGNOSTIC_REPORT.md`. `run.py` accetta `--threads N` e `--deterministic`; quest’ultimo abilita gli algoritmi deterministici PyTorch.
 
+Il test di capacità parallela e la valutazione lag2 sono documentati in `PHASE_I_TER_PARALLEL_EVALUATION.md`, con il log sintetico e i tempi CSV associati. Le istanze extended in corso hanno directory e checkpoint distinti.
+
 ## 2. Primo test scientifico, dopo lo smoke
 
 ```bash
@@ -23,7 +25,7 @@ Per l’analisi della divergenza e i confronti controllati, vedere `DIAGNOSTIC_R
 ```
 150 epoche per round, 10 round, 1.500 epoche; primi round senza edit: 1 (come Work). L'incremento della domanda Names resta 228 e la domanda raggiunge 455 al terzo round. Eval dopo ogni round; il Work precedente valutava solo alla fine. Per confronto con uguale frequenza relativa di valutazione si può aggiungere un controllo separato (vedi nota sotto). Il preset extended non è la configurazione Lineare B certificata dal MIT. Conserva il reset della rete previsto dagli autori. Il codice originale usa lag1: il baseline lo conserva. Non usare il gold per tuning o selezione del seed.
 
-Per fermare in modo controllato dopo il primo round, aggiungere `--stop-after-stage 151` al comando iniziale. E step conta come uno stage; ogni M step conta come uno stage. Riprendere con lo stesso comando (senza il limite o con un limite assoluto maggiore) e `--resume`. Dopo crash riprende dall'ultimo checkpoint atomico. Salvare la directory `runs` su storage persistente prima che l'ambiente scada. `--save-every 5` salva ogni 5 stage, dopo ogni E step e alla fine; se si vuole la massima granularità, omettere tale opzione (default 1). Non modificare i parametri di un run in corso. Non usare `--saved_path` upstream.
+Per fermare in modo controllato dopo il primo round, aggiungere `--stop-after-stage 151` al comando iniziale. E step conta come uno stage; ogni M step conta come uno stage. Riprendere con lo stesso comando (senza il limite o con un limite assoluto maggiore) e `--resume`. Dopo crash riprende dall'ultimo checkpoint atomico. Salvare la directory `runs` su storage persistente prima che l'ambiente scada. `--save-every 5` salva ogni cinque epoche M-step, dopo ciascun E-step, ai confini dei round e alla fine; se si vuole la massima granularità, omettere tale opzione (default 1). Non modificare i parametri di un run in corso. Non usare `--saved_path` upstream.
 
 ## 3. Test separati, soltanto dopo il primo risultato
 
