@@ -25,3 +25,17 @@ bash smoke.sh 2>&1 | tee smoke.log
 ```
 
 Read `environment/README.md` for details. Do not change upstream sources, corpus, hyperparameters or solver. Do not start the 1,500-epoch benchmark until explicitly authorized and the smoke test passes. The full historical benchmark has not been reproduced; the full trainer checkpoint-resume test remains to be run.
+
+## Quick import — no local Git required
+
+Upload the intact `NeuroDecipher_Work_Fase_Ibis.zip` to the repository root using GitHub's browser upload page. Its expected SHA-256 is `8f22740c2a6f29637b276bd3c337fa24d23eff2a005067921d0f5c75ce566c89`. Work can then clone the repository and unpack the archive:
+
+```bash
+printf '%s  %s\n' '8f22740c2a6f29637b276bd3c337fa24d23eff2a005067921d0f5c75ce566c89' NeuroDecipher_Work_Fase_Ibis.zip | sha256sum -c -
+mkdir -p environment
+unzip NeuroDecipher_Work_Fase_Ibis.zip -d environment
+cd environment
+sha256sum -c SHA256SUMS
+```
+
+Follow the extracted README and the installation and validation commands above. Do not launch extended training until authorized.
