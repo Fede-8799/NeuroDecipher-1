@@ -1,0 +1,824 @@
+NeuroDecipher Phase I-ter lag2 smoke console snapshots (2026-11-30 UTC).
+
+===== names-smoke-lag2-w1-s1234-lag2-concurrent-a =====
+2026-11-30 15:43:49.626998: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX2 AVX512F AVX512_VNNI AVX512_BF16 FMA
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-11-30 15:43:49.849446: I tensorflow/core/util/util.cc:169] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-11-30 15:43:49.855969: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcudart.so.11.0'; dlerror: libcudart.so.11.0: cannot open shared object file: No such file or directory
+2026-11-30 15:43:49.866784: I tensorflow/stream_executor/cuda/cudart_stub.cc:29] Ignore above cudart dlerror if you do not have a GPU set up on your machine.
+2026-11-30 15:43:49.887872: E tensorflow/stream_executor/cuda/cuda_blas.cc:2981] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+2026-11-30 15:43:50.585988: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer.so.7'; dlerror: libnvinfer.so.7: cannot open shared object file: No such file or directory
+2026-11-30 15:43:50.586175: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer_plugin.so.7'; dlerror: libnvinfer_plugin.so.7: cannot open shared object file: No such file or directory
+2026-11-30 15:43:50.586205: W tensorflow/compiler/tf2tensorrt/utils/py_utils.cc:38] TF-TRT Warning: Cannot dlopen some TensorRT libraries. If you would like to use Nvidia GPU with TensorRT, please make sure the missing libraries mentioned above are installed properly.
+ND_RUNTIME_CONFIG {"deterministic": true, "inter_op_threads": 1, "intra_op_threads": 4, "pytorch": "1.13.1+cpu"}
+INFO - 11/30/26 15:43:51 - 0:00:00 at logger.py:180 - 
+          {'batch_size': 500,
+           'capacity': (1,),
+           'char_emb_dim': 250,
+           'check_interval': 1,
+           'cog_path': '/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/NeuroDecipher_originale_setup/source/data/linear_b-greek.names.cog',
+           'config': 'FullData',
+           'control_mode': 'relative',
+           'dropout': 0.5,
+           'eval_interval': 2,
+           'gpu': None,
+           'hidden_size': 250,
+           'inc': 228,
+           'known_lang': 'greek',
+           'learning_rate': 0.005,
+           'log_dir': 'log/11-30/FullData-names-15:43:51',
+           'log_level': 'INFO',
+           'lost_lang': 'linear_b',
+           'momentum': 0.9,
+           'msg': 'names',
+           'n_similar': 5,
+           'norms_or_ratios': (1.0, 0.2),
+           'num_cognates': 455,
+           'num_epochs_per_M_step': 1,
+           'num_layers': 1,
+           'num_rounds': 2,
+           'random': None,
+           'reg_hyper': 0.5,
+           'residual': True,
+           'save_all': None,
+           'saved_path': None,
+           'seed': 1234,
+           'universal_charset_size': 100,
+           'unsafe': None,
+           'warm_up_steps': 1}
+INFO - 11/30/26 15:43:51 - 0:00:00 at logger.py:180 - 
+          +-----------------+
+          |      train      |
+          +----------+------+
+          | lang     | size |
+          +----------+------+
+          | linear_b | 919  |
+          | greek    | 605  |
+          +----------+------+
+INFO - 11/30/26 15:43:51 - 0:00:00 at logger.py:180 - 
+          +-----------------+
+          |       eval      |
+          +----------+------+
+          | lang     | size |
+          +----------+------+
+          | linear_b | 455  |
+          | greek    | 605  |
+          +----------+------+
+/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/lib/python3.8/site-packages/torch/nn/modules/rnn.py:67: UserWarning: dropout option adds dropout after all but last recurrent layer, so non-zero dropout expects num_layers greater than 1, but got dropout=0.5 and num_layers=1
+  warnings.warn("dropout option adds dropout after all but last "
+INFO - 11/30/26 15:43:52 - 0:00:00 at logger.py:180 - 
+          DecipherModelWithFlow(
+            (encoder): LSTM(250, 250, batch_first=True, dropout=0.5, bidirectional=True)
+            (decoder): MultiLayerLSTMCell(
+              500, 250, num_layers=1
+              (drop): Dropout(p=0.5, inplace=False)
+              (cells): ModuleList(
+                (0): LSTMCell(500, 250)
+              )
+            )
+            (attention): GlobalAttention(
+              src=500, tgt=250
+              (drop): Dropout(p=0.5, inplace=False)
+            )
+            (char_emb): UniversalCharEmbedding(
+              (char_emb): Embedding(100, 250)
+              (char_weights): ModuleDict(
+                (linear_b): Embedding(74, 100)
+                (greek): Embedding(32, 100)
+              )
+            )
+            (hidden): Sequential(
+              (0): Linear(in_features=750, out_features=250, bias=True)
+              (1): LeakyReLU(negative_slope=0.01)
+            )
+            (drop): Dropout(p=0.5, inplace=False)
+            (controlled_residual): NormControlledResidual()
+          )
+IMP - 11/30/26 15:43:52 - 0:00:00 at logger.py:151 - *STARTING* _init_optimizer
+IMP - 11/30/26 15:43:52 - 0:00:00 at logger.py:151 - *FINISHED* _init_optimizer
+INFO - 11/30/26 15:43:52 - 0:00:00 at logger.py:180 - 
+          Stage(name=decipher, num_steps=1)
+          └── Stage(name=round, num_steps=2)
+              ├── Stage(name=E step, num_steps=1)
+              └── Stage(name=M step, num_steps=1)
+          
+          
+INFO - 11/30/26 15:43:52 - 0:00:00 at logger.py:180 - 
+          +----------+-------+-----------+------------+------+-------+----------+
+          | lost     | known | lost_size | known_size | mode | edit  | capacity |
+          +----------+-------+-----------+------------+------+-------+----------+
+          | linear_b | greek | 455       | 605        | mle  | None  | None     |
+          | linear_b | greek | 455       | 605        | flow | False | 1        |
+          | linear_b | greek | 455       | 605        | flow | True  | 1        |
+          +----------+-------+-----------+------------+------+-------+----------+
+IMP - 11/30/26 15:43:52 - 0:00:00 at logger.py:151 - *STARTING* _init_params
+IMP - 11/30/26 15:43:52 - 0:00:00 at logger.py:151 - *FINISHED* _init_params
+IMP - 11/30/26 15:43:52 - 0:00:00 at logger.py:151 - *STARTING* _E_step_kernel
+IMP - 11/30/26 15:43:52 - 0:00:00 at logger.py:151 - *ARG_LIST* {'num_cognates': 0, 'warm_up': True, 'edit': False}
+IMP - 11/30/26 15:43:52 - 0:00:00 at logger.py:151 - *STARTING* warm_up
+IMP - 11/30/26 15:43:52 - 0:00:00 at logger.py:151 - *FINISHED* warm_up
+IMP - 11/30/26 15:43:52 - 0:00:00 at logger.py:151 - *FINISHED* _E_step_kernel
+ND_STAGE {"step": 1, "round": 1, "stage": "E step", "epoch": null, "finished": false}
+/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/lib/python3.8/site-packages/nd/dataset/data_loader.py:56: VisibleDeprecationWarning: Creating an ndarray from ragged nested sequences (which is a list-or-tuple of lists-or-tuples-or ndarrays with different lengths or shapes) is deprecated. If you meant to do this, you must specify 'dtype=object' when creating the ndarray.
+  return np.asarray([record[key] for record in batch])
+INFO - 11/30/26 15:44:03 - 0:00:12 at logger.py:180 - 
+          +-------------------------------------------+
+          |                  Epoch: 1                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 24627.705 | 605    | 40.707 |
+          | loss        | 138.227   | 2      | 69.114 |
+          | nll_loss    | 13730.494 | 455.0  | 30.177 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 27875.203 | 455.0  | 61.264 |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 1, "round": 1, "seconds": 11.336678104999919}
+ND_STAGE {"step": 2, "round": 1, "stage": "M step", "epoch": 1, "finished": false}
+IMP - 11/30/26 15:44:03 - 0:00:12 at logger.py:151 - *STARTING* _E_step_kernel
+IMP - 11/30/26 15:44:03 - 0:00:12 at logger.py:151 - *ARG_LIST* {'num_cognates': 228, 'warm_up': False, 'edit': True}
+IMP - 11/30/26 15:44:03 - 0:00:12 at logger.py:151 - *STARTING* update
+IMP - 11/30/26 15:44:08 - 0:00:17 at logger.py:58 - Accuracy on the lost side 99 / 228 = 0.434 
+IMP - 11/30/26 15:44:08 - 0:00:17 at logger.py:58 - Accuracy on the known side 228 / 228 = 1.000 
+IMP - 11/30/26 15:44:08 - 0:00:17 at logger.py:58 - Accuracy for lost-known 0 / 228 = 0.000 
+IMP - 11/30/26 15:44:08 - 0:00:17 at logger.py:151 - *FINISHED* update
+IMP - 11/30/26 15:44:08 - 0:00:17 at logger.py:151 - *STARTING* _init_params
+IMP - 11/30/26 15:44:08 - 0:00:17 at logger.py:151 - *FINISHED* _init_params
+IMP - 11/30/26 15:44:08 - 0:00:17 at logger.py:151 - *STARTING* _init_optimizer
+IMP - 11/30/26 15:44:08 - 0:00:17 at logger.py:151 - *FINISHED* _init_optimizer
+IMP - 11/30/26 15:44:08 - 0:00:17 at logger.py:151 - *FINISHED* _E_step_kernel
+ND_STAGE {"step": 3, "round": 2, "stage": "E step", "epoch": null, "finished": false}
+WARNING - 11/30/26 15:44:26 - 0:00:35 at min_cost_flow.py:60 - pruned too many words, adding some more
+WARNING - 11/30/26 15:44:28 - 0:00:37 at min_cost_flow.py:60 - pruned too many words, adding some more
+INFO - 11/30/26 15:44:28 - 0:00:37 at logger.py:180 - 
+          +----------------------------------------------------------+
+          |                         Epoch: 2                         |
+          +----------+-------+------+-------+----------+-------------+
+          | lost     | known | mode | edit  | capacity | score       |
+          +----------+-------+------+-------+----------+-------------+
+          | linear_b | greek | mle  | None  | None     | 2/455=0.004 |
+          | linear_b | greek | flow | False | 1        | 0/455=0.000 |
+          | linear_b | greek | flow | True  | 1        | 0/455=0.000 |
+          +----------+-------+------+-------+----------+-------------+
+INFO - 11/30/26 15:44:28 - 0:00:37 at trainer.py:73 - Saving to log/11-30/FullData-names-15:43:51
+INFO - 11/30/26 15:44:28 - 0:00:37 at trainer.py:77 - Finished saving decipher trainer
+INFO - 11/30/26 15:44:28 - 0:00:37 at logger.py:180 - 
+          +-------------------------------------------+
+          |                  Epoch: 2                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 24823.811 | 605    | 41.031 |
+          | loss        | 133.663   | 2      | 66.832 |
+          | nll_loss    | 13053.851 | 432.3  | 30.196 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 26577.66  | 432.3  | 61.48  |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 2, "round": 2, "seconds": 20.194466877999957}
+ND_STAGE {"step": 4, "round": 2, "stage": "M step", "epoch": 2, "finished": true}
+
+
+===== names-smoke-lag2-w1-s1234-lag2-concurrent-b =====
+2026-11-30 15:44:46.568794: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX2 AVX512F AVX512_VNNI AVX512_BF16 FMA
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-11-30 15:44:46.736986: I tensorflow/core/util/util.cc:169] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-11-30 15:44:46.741902: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcudart.so.11.0'; dlerror: libcudart.so.11.0: cannot open shared object file: No such file or directory
+2026-11-30 15:44:46.741944: I tensorflow/stream_executor/cuda/cudart_stub.cc:29] Ignore above cudart dlerror if you do not have a GPU set up on your machine.
+2026-11-30 15:44:46.796867: E tensorflow/stream_executor/cuda/cuda_blas.cc:2981] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+2026-11-30 15:44:47.498568: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer.so.7'; dlerror: libnvinfer.so.7: cannot open shared object file: No such file or directory
+2026-11-30 15:44:47.498649: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer_plugin.so.7'; dlerror: libnvinfer_plugin.so.7: cannot open shared object file: No such file or directory
+2026-11-30 15:44:47.498655: W tensorflow/compiler/tf2tensorrt/utils/py_utils.cc:38] TF-TRT Warning: Cannot dlopen some TensorRT libraries. If you would like to use Nvidia GPU with TensorRT, please make sure the missing libraries mentioned above are installed properly.
+ND_RUNTIME_CONFIG {"deterministic": true, "inter_op_threads": 1, "intra_op_threads": 4, "pytorch": "1.13.1+cpu"}
+INFO - 11/30/26 15:44:48 - 0:00:00 at logger.py:180 - 
+          {'batch_size': 500,
+           'capacity': (1,),
+           'char_emb_dim': 250,
+           'check_interval': 1,
+           'cog_path': '/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/NeuroDecipher_originale_setup/source/data/linear_b-greek.names.cog',
+           'config': 'FullData',
+           'control_mode': 'relative',
+           'dropout': 0.5,
+           'eval_interval': 2,
+           'gpu': None,
+           'hidden_size': 250,
+           'inc': 228,
+           'known_lang': 'greek',
+           'learning_rate': 0.005,
+           'log_dir': 'log/11-30/FullData-names-15:44:48',
+           'log_level': 'INFO',
+           'lost_lang': 'linear_b',
+           'momentum': 0.9,
+           'msg': 'names',
+           'n_similar': 5,
+           'norms_or_ratios': (1.0, 0.2),
+           'num_cognates': 455,
+           'num_epochs_per_M_step': 1,
+           'num_layers': 1,
+           'num_rounds': 2,
+           'random': None,
+           'reg_hyper': 0.5,
+           'residual': True,
+           'save_all': None,
+           'saved_path': None,
+           'seed': 1234,
+           'universal_charset_size': 100,
+           'unsafe': None,
+           'warm_up_steps': 1}
+INFO - 11/30/26 15:44:49 - 0:00:00 at logger.py:180 - 
+          +-----------------+
+          |      train      |
+          +----------+------+
+          | lang     | size |
+          +----------+------+
+          | linear_b | 919  |
+          | greek    | 605  |
+          +----------+------+
+INFO - 11/30/26 15:44:49 - 0:00:00 at logger.py:180 - 
+          +-----------------+
+          |       eval      |
+          +----------+------+
+          | lang     | size |
+          +----------+------+
+          | linear_b | 455  |
+          | greek    | 605  |
+          +----------+------+
+/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/lib/python3.8/site-packages/torch/nn/modules/rnn.py:67: UserWarning: dropout option adds dropout after all but last recurrent layer, so non-zero dropout expects num_layers greater than 1, but got dropout=0.5 and num_layers=1
+  warnings.warn("dropout option adds dropout after all but last "
+INFO - 11/30/26 15:44:49 - 0:00:00 at logger.py:180 - 
+          DecipherModelWithFlow(
+            (encoder): LSTM(250, 250, batch_first=True, dropout=0.5, bidirectional=True)
+            (decoder): MultiLayerLSTMCell(
+              500, 250, num_layers=1
+              (drop): Dropout(p=0.5, inplace=False)
+              (cells): ModuleList(
+                (0): LSTMCell(500, 250)
+              )
+            )
+            (attention): GlobalAttention(
+              src=500, tgt=250
+              (drop): Dropout(p=0.5, inplace=False)
+            )
+            (char_emb): UniversalCharEmbedding(
+              (char_emb): Embedding(100, 250)
+              (char_weights): ModuleDict(
+                (linear_b): Embedding(74, 100)
+                (greek): Embedding(32, 100)
+              )
+            )
+            (hidden): Sequential(
+              (0): Linear(in_features=750, out_features=250, bias=True)
+              (1): LeakyReLU(negative_slope=0.01)
+            )
+            (drop): Dropout(p=0.5, inplace=False)
+            (controlled_residual): NormControlledResidual()
+          )
+IMP - 11/30/26 15:44:49 - 0:00:00 at logger.py:151 - *STARTING* _init_optimizer
+IMP - 11/30/26 15:44:49 - 0:00:00 at logger.py:151 - *FINISHED* _init_optimizer
+INFO - 11/30/26 15:44:49 - 0:00:00 at logger.py:180 - 
+          Stage(name=decipher, num_steps=1)
+          └── Stage(name=round, num_steps=2)
+              ├── Stage(name=E step, num_steps=1)
+              └── Stage(name=M step, num_steps=1)
+          
+          
+INFO - 11/30/26 15:44:49 - 0:00:00 at logger.py:180 - 
+          +----------+-------+-----------+------------+------+-------+----------+
+          | lost     | known | lost_size | known_size | mode | edit  | capacity |
+          +----------+-------+-----------+------------+------+-------+----------+
+          | linear_b | greek | 455       | 605        | mle  | None  | None     |
+          | linear_b | greek | 455       | 605        | flow | False | 1        |
+          | linear_b | greek | 455       | 605        | flow | True  | 1        |
+          +----------+-------+-----------+------------+------+-------+----------+
+IMP - 11/30/26 15:44:49 - 0:00:00 at logger.py:151 - *STARTING* _init_params
+IMP - 11/30/26 15:44:49 - 0:00:00 at logger.py:151 - *FINISHED* _init_params
+IMP - 11/30/26 15:44:49 - 0:00:00 at logger.py:151 - *STARTING* _E_step_kernel
+IMP - 11/30/26 15:44:49 - 0:00:00 at logger.py:151 - *ARG_LIST* {'num_cognates': 0, 'warm_up': True, 'edit': False}
+IMP - 11/30/26 15:44:49 - 0:00:00 at logger.py:151 - *STARTING* warm_up
+IMP - 11/30/26 15:44:49 - 0:00:00 at logger.py:151 - *FINISHED* warm_up
+IMP - 11/30/26 15:44:49 - 0:00:00 at logger.py:151 - *FINISHED* _E_step_kernel
+ND_STAGE {"step": 1, "round": 1, "stage": "E step", "epoch": null, "finished": false}
+/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/lib/python3.8/site-packages/nd/dataset/data_loader.py:56: VisibleDeprecationWarning: Creating an ndarray from ragged nested sequences (which is a list-or-tuple of lists-or-tuples-or ndarrays with different lengths or shapes) is deprecated. If you meant to do this, you must specify 'dtype=object' when creating the ndarray.
+  return np.asarray([record[key] for record in batch])
+INFO - 11/30/26 15:44:59 - 0:00:11 at logger.py:180 - 
+          +-------------------------------------------+
+          |                  Epoch: 1                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 24627.705 | 605    | 40.707 |
+          | loss        | 138.227   | 2      | 69.114 |
+          | nll_loss    | 13730.494 | 455.0  | 30.177 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 27875.203 | 455.0  | 61.264 |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 1, "round": 1, "seconds": 10.069227588999865}
+ND_STAGE {"step": 2, "round": 1, "stage": "M step", "epoch": 1, "finished": false}
+IMP - 11/30/26 15:44:59 - 0:00:11 at logger.py:151 - *STARTING* _E_step_kernel
+IMP - 11/30/26 15:44:59 - 0:00:11 at logger.py:151 - *ARG_LIST* {'num_cognates': 228, 'warm_up': False, 'edit': True}
+IMP - 11/30/26 15:44:59 - 0:00:11 at logger.py:151 - *STARTING* update
+IMP - 11/30/26 15:45:04 - 0:00:16 at logger.py:58 - Accuracy on the lost side 99 / 228 = 0.434 
+IMP - 11/30/26 15:45:04 - 0:00:16 at logger.py:58 - Accuracy on the known side 228 / 228 = 1.000 
+IMP - 11/30/26 15:45:04 - 0:00:16 at logger.py:58 - Accuracy for lost-known 0 / 228 = 0.000 
+IMP - 11/30/26 15:45:04 - 0:00:16 at logger.py:151 - *FINISHED* update
+IMP - 11/30/26 15:45:04 - 0:00:16 at logger.py:151 - *STARTING* _init_params
+IMP - 11/30/26 15:45:04 - 0:00:16 at logger.py:151 - *FINISHED* _init_params
+IMP - 11/30/26 15:45:04 - 0:00:16 at logger.py:151 - *STARTING* _init_optimizer
+IMP - 11/30/26 15:45:04 - 0:00:16 at logger.py:151 - *FINISHED* _init_optimizer
+IMP - 11/30/26 15:45:04 - 0:00:16 at logger.py:151 - *FINISHED* _E_step_kernel
+ND_STAGE {"step": 3, "round": 2, "stage": "E step", "epoch": null, "finished": false}
+WARNING - 11/30/26 15:45:22 - 0:00:34 at min_cost_flow.py:60 - pruned too many words, adding some more
+WARNING - 11/30/26 15:45:24 - 0:00:36 at min_cost_flow.py:60 - pruned too many words, adding some more
+INFO - 11/30/26 15:45:24 - 0:00:36 at logger.py:180 - 
+          +----------------------------------------------------------+
+          |                         Epoch: 2                         |
+          +----------+-------+------+-------+----------+-------------+
+          | lost     | known | mode | edit  | capacity | score       |
+          +----------+-------+------+-------+----------+-------------+
+          | linear_b | greek | mle  | None  | None     | 2/455=0.004 |
+          | linear_b | greek | flow | False | 1        | 0/455=0.000 |
+          | linear_b | greek | flow | True  | 1        | 0/455=0.000 |
+          +----------+-------+------+-------+----------+-------------+
+INFO - 11/30/26 15:45:24 - 0:00:36 at trainer.py:73 - Saving to log/11-30/FullData-names-15:44:48
+INFO - 11/30/26 15:45:24 - 0:00:36 at trainer.py:77 - Finished saving decipher trainer
+INFO - 11/30/26 15:45:24 - 0:00:36 at logger.py:180 - 
+          +-------------------------------------------+
+          |                  Epoch: 2                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 24823.811 | 605    | 41.031 |
+          | loss        | 133.663   | 2      | 66.832 |
+          | nll_loss    | 13053.851 | 432.3  | 30.196 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 26577.66  | 432.3  | 61.48  |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 2, "round": 2, "seconds": 20.42580725300013}
+ND_STAGE {"step": 4, "round": 2, "stage": "M step", "epoch": 2, "finished": true}
+
+
+===== names-smoke-lag2-w1-s1234-lag2-concurrent-c =====
+2026-11-30 15:45:37.902289: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX2 AVX512F AVX512_VNNI AVX512_BF16 FMA
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-11-30 15:45:38.034416: I tensorflow/core/util/util.cc:169] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-11-30 15:45:38.039449: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcudart.so.11.0'; dlerror: libcudart.so.11.0: cannot open shared object file: No such file or directory
+2026-11-30 15:45:38.039488: I tensorflow/stream_executor/cuda/cudart_stub.cc:29] Ignore above cudart dlerror if you do not have a GPU set up on your machine.
+2026-11-30 15:45:38.078084: E tensorflow/stream_executor/cuda/cuda_blas.cc:2981] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+2026-11-30 15:45:38.675825: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer.so.7'; dlerror: libnvinfer.so.7: cannot open shared object file: No such file or directory
+2026-11-30 15:45:38.675898: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer_plugin.so.7'; dlerror: libnvinfer_plugin.so.7: cannot open shared object file: No such file or directory
+2026-11-30 15:45:38.675903: W tensorflow/compiler/tf2tensorrt/utils/py_utils.cc:38] TF-TRT Warning: Cannot dlopen some TensorRT libraries. If you would like to use Nvidia GPU with TensorRT, please make sure the missing libraries mentioned above are installed properly.
+ND_RUNTIME_CONFIG {"deterministic": true, "inter_op_threads": 1, "intra_op_threads": 4, "pytorch": "1.13.1+cpu"}
+INFO - 11/30/26 15:45:39 - 0:00:00 at logger.py:180 - 
+          {'batch_size': 500,
+           'capacity': (1,),
+           'char_emb_dim': 250,
+           'check_interval': 1,
+           'cog_path': '/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/NeuroDecipher_originale_setup/source/data/linear_b-greek.names.cog',
+           'config': 'FullData',
+           'control_mode': 'relative',
+           'dropout': 0.5,
+           'eval_interval': 2,
+           'gpu': None,
+           'hidden_size': 250,
+           'inc': 228,
+           'known_lang': 'greek',
+           'learning_rate': 0.005,
+           'log_dir': 'log/11-30/FullData-names-15:45:39',
+           'log_level': 'INFO',
+           'lost_lang': 'linear_b',
+           'momentum': 0.9,
+           'msg': 'names',
+           'n_similar': 5,
+           'norms_or_ratios': (1.0, 0.2),
+           'num_cognates': 455,
+           'num_epochs_per_M_step': 1,
+           'num_layers': 1,
+           'num_rounds': 2,
+           'random': None,
+           'reg_hyper': 0.5,
+           'residual': True,
+           'save_all': None,
+           'saved_path': None,
+           'seed': 1234,
+           'universal_charset_size': 100,
+           'unsafe': None,
+           'warm_up_steps': 1}
+INFO - 11/30/26 15:45:40 - 0:00:00 at logger.py:180 - 
+          +-----------------+
+          |      train      |
+          +----------+------+
+          | lang     | size |
+          +----------+------+
+          | linear_b | 919  |
+          | greek    | 605  |
+          +----------+------+
+INFO - 11/30/26 15:45:40 - 0:00:00 at logger.py:180 - 
+          +-----------------+
+          |       eval      |
+          +----------+------+
+          | lang     | size |
+          +----------+------+
+          | linear_b | 455  |
+          | greek    | 605  |
+          +----------+------+
+/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/lib/python3.8/site-packages/torch/nn/modules/rnn.py:67: UserWarning: dropout option adds dropout after all but last recurrent layer, so non-zero dropout expects num_layers greater than 1, but got dropout=0.5 and num_layers=1
+  warnings.warn("dropout option adds dropout after all but last "
+INFO - 11/30/26 15:45:40 - 0:00:00 at logger.py:180 - 
+          DecipherModelWithFlow(
+            (encoder): LSTM(250, 250, batch_first=True, dropout=0.5, bidirectional=True)
+            (decoder): MultiLayerLSTMCell(
+              500, 250, num_layers=1
+              (drop): Dropout(p=0.5, inplace=False)
+              (cells): ModuleList(
+                (0): LSTMCell(500, 250)
+              )
+            )
+            (attention): GlobalAttention(
+              src=500, tgt=250
+              (drop): Dropout(p=0.5, inplace=False)
+            )
+            (char_emb): UniversalCharEmbedding(
+              (char_emb): Embedding(100, 250)
+              (char_weights): ModuleDict(
+                (linear_b): Embedding(74, 100)
+                (greek): Embedding(32, 100)
+              )
+            )
+            (hidden): Sequential(
+              (0): Linear(in_features=750, out_features=250, bias=True)
+              (1): LeakyReLU(negative_slope=0.01)
+            )
+            (drop): Dropout(p=0.5, inplace=False)
+            (controlled_residual): NormControlledResidual()
+          )
+IMP - 11/30/26 15:45:40 - 0:00:00 at logger.py:151 - *STARTING* _init_optimizer
+IMP - 11/30/26 15:45:40 - 0:00:00 at logger.py:151 - *FINISHED* _init_optimizer
+INFO - 11/30/26 15:45:40 - 0:00:00 at logger.py:180 - 
+          Stage(name=decipher, num_steps=1)
+          └── Stage(name=round, num_steps=2)
+              ├── Stage(name=E step, num_steps=1)
+              └── Stage(name=M step, num_steps=1)
+          
+          
+INFO - 11/30/26 15:45:40 - 0:00:00 at logger.py:180 - 
+          +----------+-------+-----------+------------+------+-------+----------+
+          | lost     | known | lost_size | known_size | mode | edit  | capacity |
+          +----------+-------+-----------+------------+------+-------+----------+
+          | linear_b | greek | 455       | 605        | mle  | None  | None     |
+          | linear_b | greek | 455       | 605        | flow | False | 1        |
+          | linear_b | greek | 455       | 605        | flow | True  | 1        |
+          +----------+-------+-----------+------------+------+-------+----------+
+IMP - 11/30/26 15:45:40 - 0:00:00 at logger.py:151 - *STARTING* _init_params
+IMP - 11/30/26 15:45:40 - 0:00:00 at logger.py:151 - *FINISHED* _init_params
+IMP - 11/30/26 15:45:40 - 0:00:00 at logger.py:151 - *STARTING* _E_step_kernel
+IMP - 11/30/26 15:45:40 - 0:00:00 at logger.py:151 - *ARG_LIST* {'num_cognates': 0, 'warm_up': True, 'edit': False}
+IMP - 11/30/26 15:45:40 - 0:00:00 at logger.py:151 - *STARTING* warm_up
+IMP - 11/30/26 15:45:40 - 0:00:00 at logger.py:151 - *FINISHED* warm_up
+IMP - 11/30/26 15:45:40 - 0:00:00 at logger.py:151 - *FINISHED* _E_step_kernel
+ND_STAGE {"step": 1, "round": 1, "stage": "E step", "epoch": null, "finished": false}
+/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/lib/python3.8/site-packages/nd/dataset/data_loader.py:56: VisibleDeprecationWarning: Creating an ndarray from ragged nested sequences (which is a list-or-tuple of lists-or-tuples-or ndarrays with different lengths or shapes) is deprecated. If you meant to do this, you must specify 'dtype=object' when creating the ndarray.
+  return np.asarray([record[key] for record in batch])
+INFO - 11/30/26 15:45:51 - 0:00:12 at logger.py:180 - 
+          +-------------------------------------------+
+          |                  Epoch: 1                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 24627.705 | 605    | 40.707 |
+          | loss        | 138.227   | 2      | 69.114 |
+          | nll_loss    | 13730.494 | 455.0  | 30.177 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 27875.203 | 455.0  | 61.264 |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 1, "round": 1, "seconds": 11.137253697000006}
+ND_STAGE {"step": 2, "round": 1, "stage": "M step", "epoch": 1, "finished": false}
+2026-11-30 15:45:56.828734: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX2 AVX512F AVX512_VNNI AVX512_BF16 FMA
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-11-30 15:45:57.012370: I tensorflow/core/util/util.cc:169] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-11-30 15:45:57.017797: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcudart.so.11.0'; dlerror: libcudart.so.11.0: cannot open shared object file: No such file or directory
+2026-11-30 15:45:57.017832: I tensorflow/stream_executor/cuda/cudart_stub.cc:29] Ignore above cudart dlerror if you do not have a GPU set up on your machine.
+2026-11-30 15:45:57.043100: E tensorflow/stream_executor/cuda/cuda_blas.cc:2981] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+2026-11-30 15:45:57.786669: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer.so.7'; dlerror: libnvinfer.so.7: cannot open shared object file: No such file or directory
+2026-11-30 15:45:57.786852: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer_plugin.so.7'; dlerror: libnvinfer_plugin.so.7: cannot open shared object file: No such file or directory
+2026-11-30 15:45:57.786863: W tensorflow/compiler/tf2tensorrt/utils/py_utils.cc:38] TF-TRT Warning: Cannot dlopen some TensorRT libraries. If you would like to use Nvidia GPU with TensorRT, please make sure the missing libraries mentioned above are installed properly.
+ND_RUNTIME_CONFIG {"deterministic": true, "inter_op_threads": 1, "intra_op_threads": 4, "pytorch": "1.13.1+cpu"}
+INFO - 11/30/26 15:45:58 - 0:00:00 at logger.py:180 - 
+          {'batch_size': 500,
+           'capacity': (1,),
+           'char_emb_dim': 250,
+           'check_interval': 1,
+           'cog_path': '/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/NeuroDecipher_originale_setup/source/data/linear_b-greek.names.cog',
+           'config': 'FullData',
+           'control_mode': 'relative',
+           'dropout': 0.5,
+           'eval_interval': 2,
+           'gpu': None,
+           'hidden_size': 250,
+           'inc': 228,
+           'known_lang': 'greek',
+           'learning_rate': 0.005,
+           'log_dir': 'log/11-30/FullData-names-15:45:58',
+           'log_level': 'INFO',
+           'lost_lang': 'linear_b',
+           'momentum': 0.9,
+           'msg': 'names',
+           'n_similar': 5,
+           'norms_or_ratios': (1.0, 0.2),
+           'num_cognates': 455,
+           'num_epochs_per_M_step': 1,
+           'num_layers': 1,
+           'num_rounds': 2,
+           'random': None,
+           'reg_hyper': 0.5,
+           'residual': True,
+           'save_all': None,
+           'saved_path': None,
+           'seed': 1234,
+           'universal_charset_size': 100,
+           'unsafe': None,
+           'warm_up_steps': 1}
+INFO - 11/30/26 15:45:59 - 0:00:00 at logger.py:180 - 
+          +-----------------+
+          |      train      |
+          +----------+------+
+          | lang     | size |
+          +----------+------+
+          | linear_b | 919  |
+          | greek    | 605  |
+          +----------+------+
+INFO - 11/30/26 15:45:59 - 0:00:00 at logger.py:180 - 
+          +-----------------+
+          |       eval      |
+          +----------+------+
+          | lang     | size |
+          +----------+------+
+          | linear_b | 455  |
+          | greek    | 605  |
+          +----------+------+
+/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/lib/python3.8/site-packages/torch/nn/modules/rnn.py:67: UserWarning: dropout option adds dropout after all but last recurrent layer, so non-zero dropout expects num_layers greater than 1, but got dropout=0.5 and num_layers=1
+  warnings.warn("dropout option adds dropout after all but last "
+INFO - 11/30/26 15:45:59 - 0:00:00 at logger.py:180 - 
+          DecipherModelWithFlow(
+            (encoder): LSTM(250, 250, batch_first=True, dropout=0.5, bidirectional=True)
+            (decoder): MultiLayerLSTMCell(
+              500, 250, num_layers=1
+              (drop): Dropout(p=0.5, inplace=False)
+              (cells): ModuleList(
+                (0): LSTMCell(500, 250)
+              )
+            )
+            (attention): GlobalAttention(
+              src=500, tgt=250
+              (drop): Dropout(p=0.5, inplace=False)
+            )
+            (char_emb): UniversalCharEmbedding(
+              (char_emb): Embedding(100, 250)
+              (char_weights): ModuleDict(
+                (linear_b): Embedding(74, 100)
+                (greek): Embedding(32, 100)
+              )
+            )
+            (hidden): Sequential(
+              (0): Linear(in_features=750, out_features=250, bias=True)
+              (1): LeakyReLU(negative_slope=0.01)
+            )
+            (drop): Dropout(p=0.5, inplace=False)
+            (controlled_residual): NormControlledResidual()
+          )
+IMP - 11/30/26 15:45:59 - 0:00:00 at logger.py:151 - *STARTING* _init_optimizer
+IMP - 11/30/26 15:45:59 - 0:00:00 at logger.py:151 - *FINISHED* _init_optimizer
+INFO - 11/30/26 15:45:59 - 0:00:00 at logger.py:180 - 
+          Stage(name=decipher, num_steps=1)
+          └── Stage(name=round, num_steps=2)
+              ├── Stage(name=E step, num_steps=1)
+              └── Stage(name=M step, num_steps=1)
+          
+          
+INFO - 11/30/26 15:45:59 - 0:00:00 at logger.py:180 - 
+          +----------+-------+-----------+------------+------+-------+----------+
+          | lost     | known | lost_size | known_size | mode | edit  | capacity |
+          +----------+-------+-----------+------------+------+-------+----------+
+          | linear_b | greek | 455       | 605        | mle  | None  | None     |
+          | linear_b | greek | 455       | 605        | flow | False | 1        |
+          | linear_b | greek | 455       | 605        | flow | True  | 1        |
+          +----------+-------+-----------+------------+------+-------+----------+
+IMP - 11/30/26 15:45:59 - 0:00:01 at logger.py:151 - *STARTING* _E_step_kernel
+IMP - 11/30/26 15:45:59 - 0:00:01 at logger.py:151 - *ARG_LIST* {'num_cognates': 228, 'warm_up': False, 'edit': True}
+IMP - 11/30/26 15:45:59 - 0:00:01 at logger.py:151 - *STARTING* update
+/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/lib/python3.8/site-packages/nd/dataset/data_loader.py:56: VisibleDeprecationWarning: Creating an ndarray from ragged nested sequences (which is a list-or-tuple of lists-or-tuples-or ndarrays with different lengths or shapes) is deprecated. If you meant to do this, you must specify 'dtype=object' when creating the ndarray.
+  return np.asarray([record[key] for record in batch])
+IMP - 11/30/26 15:46:03 - 0:00:05 at logger.py:58 - Accuracy on the lost side 99 / 228 = 0.434 
+IMP - 11/30/26 15:46:03 - 0:00:05 at logger.py:58 - Accuracy on the known side 228 / 228 = 1.000 
+IMP - 11/30/26 15:46:03 - 0:00:05 at logger.py:58 - Accuracy for lost-known 0 / 228 = 0.000 
+IMP - 11/30/26 15:46:03 - 0:00:05 at logger.py:151 - *FINISHED* update
+IMP - 11/30/26 15:46:03 - 0:00:05 at logger.py:151 - *STARTING* _init_params
+IMP - 11/30/26 15:46:03 - 0:00:05 at logger.py:151 - *FINISHED* _init_params
+IMP - 11/30/26 15:46:03 - 0:00:05 at logger.py:151 - *STARTING* _init_optimizer
+IMP - 11/30/26 15:46:03 - 0:00:05 at logger.py:151 - *FINISHED* _init_optimizer
+IMP - 11/30/26 15:46:03 - 0:00:05 at logger.py:151 - *FINISHED* _E_step_kernel
+ND_STAGE {"step": 3, "round": 2, "stage": "E step", "epoch": null, "finished": false}
+WARNING - 11/30/26 15:46:26 - 0:00:28 at min_cost_flow.py:60 - pruned too many words, adding some more
+WARNING - 11/30/26 15:46:29 - 0:00:31 at min_cost_flow.py:60 - pruned too many words, adding some more
+INFO - 11/30/26 15:46:29 - 0:00:31 at logger.py:180 - 
+          +----------------------------------------------------------+
+          |                         Epoch: 2                         |
+          +----------+-------+------+-------+----------+-------------+
+          | lost     | known | mode | edit  | capacity | score       |
+          +----------+-------+------+-------+----------+-------------+
+          | linear_b | greek | mle  | None  | None     | 2/455=0.004 |
+          | linear_b | greek | flow | False | 1        | 0/455=0.000 |
+          | linear_b | greek | flow | True  | 1        | 0/455=0.000 |
+          +----------+-------+------+-------+----------+-------------+
+INFO - 11/30/26 15:46:29 - 0:00:31 at trainer.py:73 - Saving to log/11-30/FullData-names-15:45:58
+INFO - 11/30/26 15:46:29 - 0:00:31 at trainer.py:77 - Finished saving decipher trainer
+INFO - 11/30/26 15:46:29 - 0:00:31 at logger.py:180 - 
+          +-------------------------------------------+
+          |                  Epoch: 2                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 24823.811 | 605    | 41.031 |
+          | loss        | 133.663   | 2      | 66.832 |
+          | nll_loss    | 13053.851 | 432.3  | 30.196 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 26577.66  | 432.3  | 61.48  |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 2, "round": 2, "seconds": 26.377226518000043}
+ND_STAGE {"step": 4, "round": 2, "stage": "M step", "epoch": 2, "finished": true}
+
+
+===== names-smoke-lag2-w1-s1234-lag2-parallel-clean-d =====
+2026-11-30 15:48:56.906230: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX2 AVX512F AVX512_VNNI AVX512_BF16 FMA
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-11-30 15:48:57.040856: I tensorflow/core/util/util.cc:169] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-11-30 15:48:57.046950: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcudart.so.11.0'; dlerror: libcudart.so.11.0: cannot open shared object file: No such file or directory
+2026-11-30 15:48:57.047037: I tensorflow/stream_executor/cuda/cudart_stub.cc:29] Ignore above cudart dlerror if you do not have a GPU set up on your machine.
+2026-11-30 15:48:57.064986: E tensorflow/stream_executor/cuda/cuda_blas.cc:2981] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+2026-11-30 15:48:57.555306: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer.so.7'; dlerror: libnvinfer.so.7: cannot open shared object file: No such file or directory
+2026-11-30 15:48:57.555517: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer_plugin.so.7'; dlerror: libnvinfer_plugin.so.7: cannot open shared object file: No such file or directory
+2026-11-30 15:48:57.555545: W tensorflow/compiler/tf2tensorrt/utils/py_utils.cc:38] TF-TRT Warning: Cannot dlopen some TensorRT libraries. If you would like to use Nvidia GPU with TensorRT, please make sure the missing libraries mentioned above are installed properly.
+ND_RUNTIME_CONFIG {"deterministic": true, "inter_op_threads": 1, "intra_op_threads": 4, "pytorch": "1.13.1+cpu"}
+INFO - 11/30/26 15:48:58 - 0:00:00 at logger.py:180 - 
+          {'batch_size': 500,
+           'capacity': (1,),
+           'char_emb_dim': 250,
+           'check_interval': 1,
+           'cog_path': '/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/NeuroDecipher_originale_setup/source/data/linear_b-greek.names.cog',
+           'config': 'FullData',
+           'control_mode': 'relative',
+           'dropout': 0.5,
+           'eval_interval': 2,
+           'gpu': None,
+           'hidden_size': 250,
+           'inc': 228,
+           'known_lang': 'greek',
+           'learning_rate': 0.005,
+           'log_dir': 'log/11-30/FullData-names-15:48:58',
+           'log_level': 'INFO',
+           'lost_lang': 'linear_b',
+           'momentum': 0.9,
+           'msg': 'names',
+           'n_similar': 5,
+           'norms_or_ratios': (1.0, 0.2),
+           'num_cognates': 455,
+           'num_epochs_per_M_step': 1,
+           'num_layers': 1,
+           'num_rounds': 2,
+           'random': None,
+           'reg_hyper': 0.5,
+           'residual': True,
+           'save_all': None,
+           'saved_path': None,
+           'seed': 1234,
+           'universal_charset_size': 100,
+           'unsafe': None,
+           'warm_up_steps': 1}
+INFO - 11/30/26 15:48:59 - 0:00:00 at logger.py:180 - 
+          +-----------------+
+          |      train      |
+          +----------+------+
+          | lang     | size |
+          +----------+------+
+          | linear_b | 919  |
+          | greek    | 605  |
+          +----------+------+
+INFO - 11/30/26 15:48:59 - 0:00:00 at logger.py:180 - 
+          +-----------------+
+          |       eval      |
+          +----------+------+
+          | lang     | size |
+          +----------+------+
+          | linear_b | 455  |
+          | greek    | 605  |
+          +----------+------+
+/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/lib/python3.8/site-packages/torch/nn/modules/rnn.py:67: UserWarning: dropout option adds dropout after all but last recurrent layer, so non-zero dropout expects num_layers greater than 1, but got dropout=0.5 and num_layers=1
+  warnings.warn("dropout option adds dropout after all but last "
+INFO - 11/30/26 15:48:59 - 0:00:00 at logger.py:180 - 
+          DecipherModelWithFlow(
+            (encoder): LSTM(250, 250, batch_first=True, dropout=0.5, bidirectional=True)
+            (decoder): MultiLayerLSTMCell(
+              500, 250, num_layers=1
+              (drop): Dropout(p=0.5, inplace=False)
+              (cells): ModuleList(
+                (0): LSTMCell(500, 250)
+              )
+            )
+            (attention): GlobalAttention(
+              src=500, tgt=250
+              (drop): Dropout(p=0.5, inplace=False)
+            )
+            (char_emb): UniversalCharEmbedding(
+              (char_emb): Embedding(100, 250)
+              (char_weights): ModuleDict(
+                (linear_b): Embedding(74, 100)
+                (greek): Embedding(32, 100)
+              )
+            )
+            (hidden): Sequential(
+              (0): Linear(in_features=750, out_features=250, bias=True)
+              (1): LeakyReLU(negative_slope=0.01)
+            )
+            (drop): Dropout(p=0.5, inplace=False)
+            (controlled_residual): NormControlledResidual()
+          )
+IMP - 11/30/26 15:48:59 - 0:00:00 at logger.py:151 - *STARTING* _init_optimizer
+IMP - 11/30/26 15:48:59 - 0:00:00 at logger.py:151 - *FINISHED* _init_optimizer
+INFO - 11/30/26 15:48:59 - 0:00:00 at logger.py:180 - 
+          Stage(name=decipher, num_steps=1)
+          └── Stage(name=round, num_steps=2)
+              ├── Stage(name=E step, num_steps=1)
+              └── Stage(name=M step, num_steps=1)
+          
+          
+INFO - 11/30/26 15:48:59 - 0:00:00 at logger.py:180 - 
+          +----------+-------+-----------+------------+------+-------+----------+
+          | lost     | known | lost_size | known_size | mode | edit  | capacity |
+          +----------+-------+-----------+------------+------+-------+----------+
+          | linear_b | greek | 455       | 605        | mle  | None  | None     |
+          | linear_b | greek | 455       | 605        | flow | False | 1        |
+          | linear_b | greek | 455       | 605        | flow | True  | 1        |
+          +----------+-------+-----------+------------+------+-------+----------+
+IMP - 11/30/26 15:48:59 - 0:00:00 at logger.py:151 - *STARTING* _init_params
+IMP - 11/30/26 15:48:59 - 0:00:00 at logger.py:151 - *FINISHED* _init_params
+IMP - 11/30/26 15:48:59 - 0:00:00 at logger.py:151 - *STARTING* _E_step_kernel
+IMP - 11/30/26 15:48:59 - 0:00:00 at logger.py:151 - *ARG_LIST* {'num_cognates': 0, 'warm_up': True, 'edit': False}
+IMP - 11/30/26 15:48:59 - 0:00:00 at logger.py:151 - *STARTING* warm_up
+IMP - 11/30/26 15:48:59 - 0:00:00 at logger.py:151 - *FINISHED* warm_up
+IMP - 11/30/26 15:48:59 - 0:00:00 at logger.py:151 - *FINISHED* _E_step_kernel
+ND_STAGE {"step": 1, "round": 1, "stage": "E step", "epoch": null, "finished": false}
+/workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/lib/python3.8/site-packages/nd/dataset/data_loader.py:56: VisibleDeprecationWarning: Creating an ndarray from ragged nested sequences (which is a list-or-tuple of lists-or-tuples-or ndarrays with different lengths or shapes) is deprecated. If you meant to do this, you must specify 'dtype=object' when creating the ndarray.
+  return np.asarray([record[key] for record in batch])
+INFO - 11/30/26 15:49:06 - 0:00:08 at logger.py:180 - 
+          +-------------------------------------------+
+          |                  Epoch: 1                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 24627.705 | 605    | 40.707 |
+          | loss        | 138.227   | 2      | 69.114 |
+          | nll_loss    | 13730.494 | 455.0  | 30.177 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 27875.203 | 455.0  | 61.264 |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 1, "round": 1, "seconds": 7.109169807999933}
+ND_STAGE {"step": 2, "round": 1, "stage": "M step", "epoch": 1, "finished": false}
+IMP - 11/30/26 15:49:06 - 0:00:08 at logger.py:151 - *STARTING* _E_step_kernel
+IMP - 11/30/26 15:49:06 - 0:00:08 at logger.py:151 - *ARG_LIST* {'num_cognates': 228, 'warm_up': False, 'edit': True}
+IMP - 11/30/26 15:49:06 - 0:00:08 at logger.py:151 - *STARTING* update
+IMP - 11/30/26 15:49:08 - 0:00:10 at logger.py:58 - Accuracy on the lost side 99 / 228 = 0.434 
+IMP - 11/30/26 15:49:08 - 0:00:10 at logger.py:58 - Accuracy on the known side 228 / 228 = 1.000 
+IMP - 11/30/26 15:49:08 - 0:00:10 at logger.py:58 - Accuracy for lost-known 0 / 228 = 0.000 
+IMP - 11/30/26 15:49:08 - 0:00:10 at logger.py:151 - *FINISHED* update
+IMP - 11/30/26 15:49:08 - 0:00:10 at logger.py:151 - *STARTING* _init_params
+IMP - 11/30/26 15:49:08 - 0:00:10 at logger.py:151 - *FINISHED* _init_params
+IMP - 11/30/26 15:49:08 - 0:00:10 at logger.py:151 - *STARTING* _init_optimizer
+IMP - 11/30/26 15:49:08 - 0:00:10 at logger.py:151 - *FINISHED* _init_optimizer
+IMP - 11/30/26 15:49:08 - 0:00:10 at logger.py:151 - *FINISHED* _E_step_kernel
+ND_STAGE {"step": 3, "round": 2, "stage": "E step", "epoch": null, "finished": false}
+WARNING - 11/30/26 15:49:15 - 0:00:17 at min_cost_flow.py:60 - pruned too many words, adding some more
+WARNING - 11/30/26 15:49:16 - 0:00:18 at min_cost_flow.py:60 - pruned too many words, adding some more
+INFO - 11/30/26 15:49:17 - 0:00:18 at logger.py:180 - 
+          +----------------------------------------------------------+
+          |                         Epoch: 2                         |
+          +----------+-------+------+-------+----------+-------------+
+          | lost     | known | mode | edit  | capacity | score       |
+          +----------+-------+------+-------+----------+-------------+
+          | linear_b | greek | mle  | None  | None     | 2/455=0.004 |
+          | linear_b | greek | flow | False | 1        | 0/455=0.000 |
+          | linear_b | greek | flow | True  | 1        | 0/455=0.000 |
+          +----------+-------+------+-------+----------+-------------+
+INFO - 11/30/26 15:49:17 - 0:00:18 at trainer.py:73 - Saving to log/11-30/FullData-names-15:48:58
+INFO - 11/30/26 15:49:17 - 0:00:18 at trainer.py:77 - Finished saving decipher trainer
+INFO - 11/30/26 15:49:17 - 0:00:18 at logger.py:180 - 
+          +-------------------------------------------+
+          |                  Epoch: 2                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 24823.811 | 605    | 41.031 |
+          | loss        | 133.663   | 2      | 66.832 |
+          | nll_loss    | 13053.851 | 432.3  | 30.196 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 26577.66  | 432.3  | 61.48  |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 2, "round": 2, "seconds": 8.444872757999974}
+ND_STAGE {"step": 4, "round": 2, "stage": "M step", "epoch": 2, "finished": true}
