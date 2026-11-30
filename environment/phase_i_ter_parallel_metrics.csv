@@ -1,0 +1,7 @@
+measurement,epochs,wall_seconds,epochs_per_second,mean_seconds_per_epoch,notes
+primary_lag1_single_baseline,20,100.02,0.19996,5.001,first 20 M-step epochs
+primary_lag1_clean_overlap,3,19,0.15789,6.333,one primary plus one lag2 smoke
+secondary_lag2_clean_overlap,2,19,0.10526,9.500,one primary plus one lag2 smoke
+combined_clean_overlap,5,19,0.26316,3.800,31.6 percent higher aggregate throughput than primary-only baseline
+lag2_smoke_epoch_1,1,,,7.109,clean overlap M-step timer
+lag2_smoke_epoch_2,1,,,8.445,clean overlap M-step timer
