@@ -1,0 +1,122 @@
+{
+  "names": {
+    "sha256": "525d035799ba0422e3d28e0584c5b564d0599f7f2c57a7b1df08ff89787cbd6f",
+    "sources": 919,
+    "eligible": 455,
+    "known_forms": 605,
+    "gold_edges": 605,
+    "variant_rows": 130,
+    "known_length_counts": [
+      0,
+      0,
+      0,
+      3,
+      10,
+      49,
+      79,
+      151,
+      121,
+      122,
+      41,
+      15,
+      7,
+      4,
+      0,
+      3
+    ],
+    "source_signs": 70,
+    "target_symbols": 27,
+    "source_unknown": [],
+    "target_unknown": [],
+    "combining": 0,
+    "mixed_latin": {
+      "f": 189,
+      "h": 4
+    },
+    "absent_from_syllabic_key": [],
+    "notebook_missing_or_extra_sources": 0,
+    "notebook_variant_set_differences": 0,
+    "notebook_difference_examples": [],
+    "uniform_target_expected_hits": 1.0,
+    "uniform_target_expected_accuracy": 0.002197802197802198,
+    "tamburini_sha256": "ec09bb5d840051965e8d849f8fa643aecaa2d2a140177195d623c08540d035c6",
+    "identical_body_bytes_tamburini": true
+  },
+  "full": {
+    "sha256": "0e8099cd9f02c36fc14599d9bc12836489816c0b1d17f471e723b98c978b10fa",
+    "sources": 919,
+    "eligible": 919,
+    "known_forms": 1418,
+    "gold_edges": 1429,
+    "variant_rows": 389,
+    "known_length_counts": [
+      0,
+      0,
+      2,
+      22,
+      77,
+      168,
+      226,
+      281,
+      242,
+      213,
+      99,
+      52,
+      23,
+      8,
+      2,
+      3
+    ],
+    "source_signs": 70,
+    "target_symbols": 28,
+    "source_unknown": [],
+    "target_unknown": [],
+    "combining": 0,
+    "mixed_latin": {
+      "f": 353,
+      "h": 17,
+      "y": 2
+    },
+    "absent_from_syllabic_key": [],
+    "notebook_missing_or_extra_sources": 0,
+    "notebook_variant_set_differences": 2,
+    "notebook_difference_examples": [
+      [
+        "𐀤𐀳𐀀",
+        [
+          "τελθος"
+        ],
+        [
+          "",
+          "τελθος"
+        ]
+      ],
+      [
+        "𐀤𐀵",
+        [
+          "πιθος"
+        ],
+        [
+          "",
+          "πιθος"
+        ]
+      ]
+    ],
+    "uniform_target_expected_hits": 1.0077574047954867,
+    "uniform_target_expected_accuracy": 0.0010965804187110845,
+    "tamburini_sha256": "270ff077e1300baf5e0b383a91cf3ab9fc84a981f6f08c780f3e7fa0fdfa9cff",
+    "identical_body_bytes_tamburini": true
+  },
+  "example_from_notebook": {
+    "glyphs": "𐀒𐀜𐀰",
+    "syllables": [
+      "ko",
+      "no",
+      "so"
+    ],
+    "greek": [
+      "κνωσονδε",
+      "κνωσος"
+    ]
+  }
+}
