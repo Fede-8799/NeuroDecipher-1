@@ -1,0 +1,287 @@
+[
+  {
+    "alignment": "lag1",
+    "steps": 151,
+    "epoch": 150,
+    "artifact": "lag1_r1.zip",
+    "sha256": {
+      "resume.pt": "9f9653bb0c6d7198c4633bc8aa855a8d51e411e371928f99f4a0d38da9243fc6",
+      "config.json": "38272b472faafb01029afa94ac6ad4224324306dcbdc0fc7d4bbac47786237c1"
+    },
+    "model_mle_hits": 0,
+    "eligible": 455,
+    "distinct_top1": 129,
+    "most_common": [
+      [
+        "καρυστος",
+        37
+      ],
+      [
+        "ερα",
+        22
+      ],
+      [
+        "αια",
+        20
+      ],
+      [
+        "καρπασος",
+        16
+      ],
+      [
+        "δαιαρος",
+        12
+      ]
+    ],
+    "median_gold_rank": 226.0,
+    "candidates": 605,
+    "gold_top10": 10,
+    "mrr": 0.014334475826657702,
+    "length_permuted_mrr_mean": 0.01810290989631241,
+    "length_permuted_mrr_range": [
+      0.013216580848704222,
+      0.026228838089573173
+    ],
+    "score_mean_word_length_spearman": -0.6603148371466844,
+    "conditional_lexicon_js_nats": 3.264820098876953,
+    "eligible_source_length_classes": 7,
+    "mean_last_endpoint_fraction": 1.0,
+    "mean_first_fraction": 2.915981077383958e-11,
+    "flow_shape": [
+      919,
+      605
+    ],
+    "flow_mass": 454.99999867985025,
+    "flow_floor": 0.0008183526806533337,
+    "elevated_edges": 0,
+    "cognate_elevated_edges": 0
+  },
+  {
+    "alignment": "lag1",
+    "steps": 755,
+    "epoch": 750,
+    "artifact": "lag1_r5.zip",
+    "sha256": {
+      "resume.pt": "49acff9297db0f962b891b8c11301fae7709fb7c526e62bf367d0bc6eae70198",
+      "config.json": "38272b472faafb01029afa94ac6ad4224324306dcbdc0fc7d4bbac47786237c1"
+    },
+    "model_mle_hits": 2,
+    "eligible": 455,
+    "distinct_top1": 176,
+    "most_common": [
+      [
+        "αια",
+        22
+      ],
+      [
+        "κειει",
+        19
+      ],
+      [
+        "εραια",
+        19
+      ],
+      [
+        "ερα",
+        12
+      ],
+      [
+        "δαfια",
+        12
+      ]
+    ],
+    "median_gold_rank": 260.0,
+    "candidates": 605,
+    "gold_top10": 11,
+    "mrr": 0.017318026575914545,
+    "length_permuted_mrr_mean": 0.0174101850936232,
+    "length_permuted_mrr_range": [
+      0.011734039791849908,
+      0.029373559323639446
+    ],
+    "score_mean_word_length_spearman": -0.8063103616443109,
+    "conditional_lexicon_js_nats": 3.861420154571533,
+    "eligible_source_length_classes": 7,
+    "mean_last_endpoint_fraction": 1.0,
+    "mean_first_fraction": 1.2099336065327978e-07,
+    "flow_shape": [
+      919,
+      605
+    ],
+    "flow_mass": 438.45163342996966,
+    "flow_floor": 0.0005369210848584771,
+    "elevated_edges": 1408,
+    "cognate_elevated_edges": 1
+  },
+  {
+    "alignment": "lag2",
+    "steps": 151,
+    "epoch": 150,
+    "artifact": "lag2_r1.zip",
+    "sha256": {
+      "resume.pt": "c8d385d9ca2ec539414a3cb21a66a1f2e7111196d4207cc821861be988707dd6",
+      "config.json": "6ab184d87adf5c780cfcab8dd599530b86cdcd45abc831dc492db42373adb481"
+    },
+    "model_mle_hits": 2,
+    "eligible": 455,
+    "distinct_top1": 123,
+    "most_common": [
+      [
+        "αια",
+        101
+      ],
+      [
+        "ερα",
+        99
+      ],
+      [
+        "κειει",
+        17
+      ],
+      [
+        "αιfαια",
+        9
+      ],
+      [
+        "αφυ",
+        9
+      ]
+    ],
+    "median_gold_rank": 212.0,
+    "candidates": 605,
+    "gold_top10": 18,
+    "mrr": 0.023483968591844536,
+    "length_permuted_mrr_mean": 0.015340115038609072,
+    "length_permuted_mrr_range": [
+      0.010904983972095588,
+      0.02302354350184588
+    ],
+    "score_mean_word_length_spearman": -0.9220006685021236,
+    "conditional_lexicon_js_nats": 2.552556276321411,
+    "eligible_source_length_classes": 7,
+    "mean_last_endpoint_fraction": 0.9993122877761265,
+    "mean_first_fraction": 1.1483538288975844e-08,
+    "flow_shape": [
+      919,
+      605
+    ],
+    "flow_mass": 454.99999867985025,
+    "flow_floor": 0.0008183526806533337,
+    "elevated_edges": 0,
+    "cognate_elevated_edges": 0
+  },
+  {
+    "alignment": "lag2",
+    "steps": 302,
+    "epoch": 300,
+    "artifact": "lag2_r2.zip",
+    "sha256": {
+      "resume.pt": "0cb1e2b612933963014c02849fed5ff5606af963e4f298df57fb1e0144079b1a",
+      "config.json": "6ab184d87adf5c780cfcab8dd599530b86cdcd45abc831dc492db42373adb481"
+    },
+    "model_mle_hits": 3,
+    "eligible": 455,
+    "distinct_top1": 154,
+    "most_common": [
+      [
+        "ερα",
+        102
+      ],
+      [
+        "αια",
+        92
+      ],
+      [
+        "αιfαια",
+        10
+      ],
+      [
+        "παραιος",
+        9
+      ],
+      [
+        "κυταισιος",
+        7
+      ]
+    ],
+    "median_gold_rank": 205.0,
+    "candidates": 605,
+    "gold_top10": 14,
+    "mrr": 0.022821571594286442,
+    "length_permuted_mrr_mean": 0.015198008415701292,
+    "length_permuted_mrr_range": [
+      0.010864928871727832,
+      0.022190999615970063
+    ],
+    "score_mean_word_length_spearman": -0.9080885147162345,
+    "conditional_lexicon_js_nats": 2.822394371032715,
+    "eligible_source_length_classes": 7,
+    "mean_last_endpoint_fraction": 0.9989079503821577,
+    "mean_first_fraction": 0.0010881624208850342,
+    "flow_shape": [
+      919,
+      605
+    ],
+    "flow_mass": 432.2999737919308,
+    "flow_floor": 0.0007365173660218716,
+    "elevated_edges": 228,
+    "cognate_elevated_edges": 0
+  },
+  {
+    "alignment": "lag2",
+    "steps": 453,
+    "epoch": 450,
+    "artifact": "lag2_r3.zip",
+    "sha256": {
+      "resume.pt": "00b27d2aeea3fc19f2e2b798c9ddc4bc20098271523ac8183834b979b4e2eedd",
+      "config.json": "6ab184d87adf5c780cfcab8dd599530b86cdcd45abc831dc492db42373adb481"
+    },
+    "model_mle_hits": 0,
+    "eligible": 455,
+    "distinct_top1": 177,
+    "most_common": [
+      [
+        "αια",
+        87
+      ],
+      [
+        "ερα",
+        78
+      ],
+      [
+        "κοτυfει",
+        10
+      ],
+      [
+        "κειει",
+        7
+      ],
+      [
+        "ελεει",
+        7
+      ]
+    ],
+    "median_gold_rank": 213.0,
+    "candidates": 605,
+    "gold_top10": 16,
+    "mrr": 0.01791186511614757,
+    "length_permuted_mrr_mean": 0.015019937893831293,
+    "length_permuted_mrr_range": [
+      0.010488695752990877,
+      0.02671589139395093
+    ],
+    "score_mean_word_length_spearman": -0.8884979437591153,
+    "conditional_lexicon_js_nats": 3.29508376121521,
+    "eligible_source_length_classes": 7,
+    "mean_last_endpoint_fraction": 0.999943809580399,
+    "mean_first_fraction": 5.138368011349754e-07,
+    "flow_shape": [
+      919,
+      605
+    ],
+    "flow_mass": 434.56994936522096,
+    "flow_floor": 0.0006628655828535557,
+    "elevated_edges": 629,
+    "cognate_elevated_edges": 0
+  }
+]
