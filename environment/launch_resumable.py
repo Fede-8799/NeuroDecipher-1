@@ -1,9 +1,9 @@
 """Run upstream trainer with external checkpointing. CPU reference only."""
-import os, json, hashlib, sys, random
+import os, json, hashlib, sys, random, time
 from pathlib import Path
 import numpy as np
 import torch
-from checkpoint import atomic_save, load_local, rng_state, restore_rng
+from checkpoint import atomic_save, load_local, rng_state, restore_rng, equal
 from nd.dataset.charset import ElCharSet, MinoanCharSet, register_charset
 from nd.main import parse_args
 from nd.config import registry
@@ -21,8 +21,13 @@ SAVE_EVERY=int(os.environ.get('ND_SAVE_EVERY','1'))
 TRACE=OUT/'diagnostics'
 TRACE_ON=os.environ.get('ND_TRACE_STAGES')=='1'
 torch.set_num_threads(int(CONFIG['threads']))
+torch.set_num_interop_threads(int(CONFIG.get('interop_threads',1)))
 if os.environ.get('ND_DETERMINISTIC')=='1':
     torch.use_deterministic_algorithms(True)
+print('ND_RUNTIME_CONFIG '+json.dumps({'intra_op_threads':torch.get_num_threads(),
+      'inter_op_threads':torch.get_num_interop_threads(),
+      'deterministic':torch.are_deterministic_algorithms_enabled(),
+      'pytorch':torch.__version__},sort_keys=True),flush=True)
 
 # Optional diagnostic variant only. The baseline leaves Trie.analyze untouched.
 if CONFIG['alignment']=='lag2':
@@ -38,6 +43,14 @@ if CONFIG['alignment']=='lag2':
     Trie.analyze=analyze
 
 class ResumableTrainer(Trainer):
+    def _analyze_model_return(self, model_ret, batch):
+        metrics=super()._analyze_model_return(model_ret,batch)
+        for metric in metrics._metrics.values():
+            value=metric.value
+            if torch.is_tensor(value) and not torch.isfinite(value).all().item():
+                raise FloatingPointError('Non-finite training metric: '+metric.name)
+        return metrics
+
     def _diag_state(self, steps, boundary, stage=None, batches=None):
         if not TRACE_ON:
             return
@@ -68,6 +81,9 @@ class ResumableTrainer(Trainer):
                'rows':[w.form for w in flow.row_words], 'cols':[w.form for w in flow.col_words],
                'rng':rng_state()}
         atomic_save(state,OUT/'resume.pt')
+        check=load_local(OUT/'resume.pt')
+        if not equal(state,check):
+            raise IOError('Checkpoint verification failed after atomic save')
         self._diag_state(steps,'after',self._diag_stage,self._diag_batches)
     def _restore_resume(self):
         s=load_local(OUT/'resume.pt')
@@ -94,10 +110,18 @@ class ResumableTrainer(Trainer):
             self._diag_batches=[]
             self._diag_state(steps,'before',self._diag_stage)
             # Unmodified original E and M steps, evaluation, reset, solver, and optimizer.
-            self._train_loop(evaluator); steps+=1
+            stage_started=time.perf_counter()
+            self._train_loop(evaluator)
+            stage_seconds=time.perf_counter()-stage_started
+            steps+=1
             stop=bool(LIMIT and steps>=LIMIT)
-            if steps % SAVE_EVERY==0 or stage=='E step' or self.tracker.finished or stop:
+            save_due=(stage=='E step' or (stage=='M step' and epoch % SAVE_EVERY==0)
+                      or self.tracker.finished or stop)
+            if save_due:
                 self._save_resume(steps)
+            if stage=='M step':
+                print('ND_EPOCH_TIME '+json.dumps({'epoch':epoch,'round':round_num,
+                      'seconds':stage_seconds,'checkpoint_saved':save_due},sort_keys=True),flush=True)
             print('ND_STAGE '+json.dumps({'step':steps,'round':round_num,'stage':stage,'epoch':epoch,'finished':self.tracker.finished}),flush=True)
             if stop and not self.tracker.finished: break
         self.tb_writer.flush(); self.tb_writer.close()
