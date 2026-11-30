@@ -1,0 +1,90 @@
+name: NeuroDecipher - diagnostic pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['training/DIAGNOSTIC_START']
+permissions:
+  contents: read
+concurrency:
+  group: neurodecipher-diagnostic-pilot
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        seed: [1234, 1235, 1236]
+        arm: [full, subset]
+    env:
+      SEED: ${{ matrix.seed }}
+      ARM: ${{ matrix.arm }}
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify original source and prepare isolated diagnostic
+        run: |
+          set -euo pipefail
+          echo '8f22740c2a6f29637b276bd3c337fa24d23eff2a005067921d0f5c75ce566c89  NeuroDecipher_Work_Fase_Ibis.zip' | sha256sum -c -
+          mkdir payload
+          unzip -q NeuroDecipher_Work_Fase_Ibis.zip -d payload
+          (cd payload && sha256sum -c SHA256SUMS)
+          test "$(git hash-object environment/run.py)" = f218d65fb06d7bd428aae45b2bee91a2237c6481
+          test "$(git hash-object environment/launch_resumable.py)" = 870cf4e4aa56fbc2c1c6bee8738d093ec31113a2
+          cp environment/run.py environment/launch_resumable.py environment/pilot_diagnostic.py payload/
+          test "$(nproc)" -ge 2
+          python3 -m py_compile payload/pilot_diagnostic.py
+          python3 payload/pilot_diagnostic.py --arm "$ARM" --seed "$SEED" --dry-run
+      - uses: astral-sh/setup-uv@v5
+      - name: Install original environment and run MIT tests
+        working-directory: payload
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          bash install.sh 2>&1 | tee ci-install.log
+          source .venv/bin/activate
+          python -c 'import torch; assert torch.__version__ == "1.13.1+cpu"'
+          bash test_original.sh 2>&1 | tee ci-tests.log
+      - name: Reproducibility gate (lag2)
+        working-directory: payload
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          p=.venv/bin/python
+          "$p" test_checkpoint.py
+          base="runs/names-smoke-lag2-w1-s1234"
+          args=(names --preset smoke --seed 1234 --alignment lag2 --warmup-rounds 1 --threads 2 --deterministic --save-every 1)
+          "$p" run.py "${args[@]}" --tag diag-a
+          "$p" run.py "${args[@]}" --tag diag-b --stop-after-stage 2
+          "$p" run.py "${args[@]}" --tag diag-b --resume
+          "$p" compare_resume.py "$base-diag-a/resume.pt" "$base-diag-b/resume.pt"
+      - name: Two-round diagnostic training and full-vocabulary evaluation
+        working-directory: payload
+        timeout-minutes: 37
+        run: |
+          set -euo pipefail
+          .venv/bin/python pilot_diagnostic.py --arm "$ARM" --seed "$SEED"
+          d="diagnostic/$ARM-s$SEED"
+          (cd "$d" && sha256sum -c CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 302 and not s["finished"]' "$d/resume.pt"
+          test "$(wc -l < "$d/full_eval.jsonl")" -eq 12
+      - name: Archive diagnostic data
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostic-${{ matrix.arm }}-s${{ matrix.seed }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 3
+          if-no-files-found: warn
+          path: |
+            payload/ci-install.log
+            payload/ci-tests.log
+            payload/diagnostic/*/config.json
+            payload/diagnostic/*/subset.cog
+            payload/diagnostic/*/console.log
+            payload/diagnostic/*/evaluation.log
+            payload/diagnostic/*/full_eval.jsonl
+            payload/diagnostic/*/resume.pt
+            payload/diagnostic/*/CHECKPOINT.sha256
