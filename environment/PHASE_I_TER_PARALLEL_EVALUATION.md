@@ -43,6 +43,12 @@ Both runs use 1,500 epochs in ten rounds of 150, seed 1234, four CPU threads, on
 
 At the time of this report, both checkpoints were present and readable, and both jobs were advancing. Checkpoint contents are written atomically and verified by the runner after saving.
 
+## Completed rounds
+
+The primary lag1 instance completed round 1 (150 M-step epochs). At epoch 150 the upstream evaluator reported MLE 3/455 (0.0066), flow without edit 2/455 (0.0044), and flow with edit 2/455 (0.0044). Mean training loss was 20.319 (NLL 20.415; regularization 0.098). Elapsed wall time from process start to the round result was 906 seconds; this includes the runtime overlap noted above and should not be treated as a clean single-instance benchmark. The round result is recorded in `benchmark_round_metrics.csv`.
+
+The lag2 instance has not completed its first round; no lag2 round score is reported yet.
+
 ## Operational note
 
 An accidental resume invocation briefly created a second process against the primary lag1 output directory. That duplicate was stopped; the original primary process continued and its checkpoint advanced. Measurements from the overlapping interval are excluded from the clean throughput sample above. The lag2 run directories are separate and were unaffected. Future resume operations must first establish that the original process has exited, to avoid concurrent writers to one checkpoint.
