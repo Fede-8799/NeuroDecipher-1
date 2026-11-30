@@ -1,5 +1,46 @@
 ============================= test session starts ==============================
-platform linux -- Python 3.8.20, pytest-7.4.4
-collected 39 items
-39 passed, 3 warnings in 13.40s
-============================= 39 passed ==============================
+platform linux -- Python 3.8.20, pytest-7.4.4, pluggy-1.5.0 -- /workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/.venv/bin/python
+rootdir: /workspace/scratch/4a6e2508fe84/NeuroDecipher/environment/NeuroDecipher_originale_setup/source
+collecting ... collected 39 items
+
+nd/dataset/charset_test.py::TestEnCharSet::test_char2id PASSED           [  2%]
+nd/dataset/charset_test.py::TestEnCharSet::test_id2char PASSED           [  5%]
+nd/dataset/charset_test.py::TestEnCharSet::test_process PASSED           [  7%]
+nd/dataset/charset_test.py::TestDeCharSet::test_char2id PASSED           [ 10%]
+nd/dataset/charset_test.py::TestDeCharSet::test_id2char PASSED           [ 12%]
+nd/dataset/charset_test.py::TestDeCharSet::test_process PASSED           [ 15%]
+nd/dataset/cognate_test.py::TestCognateSet::test_cognate_set PASSED      [ 17%]
+nd/dataset/cognate_test.py::TestCognateSet::test_placeholder PASSED      [ 20%]
+nd/dataset/cognate_test.py::TestCognateDict::test_cognate_dict PASSED    [ 23%]
+nd/dataset/data_loader_test.py::TestVocabDataset::test_basic PASSED      [ 25%]
+nd/dataset/data_loader_test.py::TestWordlistDataset::test_basic PASSED   [ 28%]
+nd/model/trie_test.py::TestTrie::test_analyze PASSED                     [ 30%]
+nd/model/trie_test.py::TestTrie::test_sample PASSED                      [ 33%]
+nd/train/manager_test.py::TestManager::test_train PASSED                 [ 35%]
+arglib/arglib/argument_test.py::TestArgument::test_bool_format PASSED    [ 38%]
+arglib/arglib/argument_test.py::TestArgument::test_format PASSED         [ 41%]
+arglib/arglib/argument_test.py::TestArgument::test_str PASSED            [ 43%]
+arglib/arglib/parser_test.py::TestParser::test_ad_hoc_in_cfg_not_overridden_by_add_argument PASSED [ 46%]
+arglib/arglib/parser_test.py::TestParser::test_ad_hoc_in_class PASSED    [ 48%]
+arglib/arglib/parser_test.py::TestParser::test_ad_hoc_in_class_overridden_by_cli PASSED [ 51%]
+arglib/arglib/parser_test.py::TestParser::test_ad_hoc_in_cli PASSED      [ 53%]
+arglib/arglib/parser_test.py::TestParser::test_bool_negative PASSED      [ 56%]
+arglib/arglib/parser_test.py::TestParser::test_bool_order PASSED         [ 58%]
+arglib/arglib/parser_test.py::TestParser::test_bool_positive PASSED      [ 61%]
+arglib/arglib/parser_test.py::TestParser::test_cfg_cli PASSED            [ 64%]
+arglib/arglib/parser_test.py::TestParser::test_cfg_default PASSED        [ 66%]
+arglib/arglib/parser_test.py::TestParser::test_duplicates PASSED         [ 69%]
+arglib/arglib/parser_test.py::TestParser::test_keywords PASSED           [ 71%]
+arglib/arglib/parser_test.py::TestParser::test_match PASSED              [ 74%]
+arglib/arglib/parser_test.py::TestParser::test_nargs PASSED              [ 76%]
+arglib/arglib/parser_test.py::TestParser::test_parse_args PASSED         [ 79%]
+arglib/arglib/parser_test.py::TestParser::test_parsed PASSED             [ 82%]
+arglib/arglib/parser_test.py::TestParser::test_potential_conflicting_args PASSED [ 84%]
+arglib/arglib/parser_test.py::TestParser::test_set_argument PASSED       [ 87%]
+arglib/arglib/parser_test.py::TestParser::test_set_parser PASSED         [ 89%]
+arglib/arglib/parser_test.py::TestParser::test_value PASSED              [ 92%]
+arglib/arglib/registry_test.py::TestRegistry::test_register PASSED       [ 94%]
+editdistance/test/test_editdistance.py::TestEditDistance::test_editdistance PASSED [ 97%]
+editdistance/test/test_editdistance.py::TestEditDistance::test_time PASSED [100%]
+
+======================= 39 passed, 3 warnings in 13.40s ========================

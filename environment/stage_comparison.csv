@@ -1,0 +1,7 @@
+step,boundary,stage,model_equal,optimizer_equal,flow_equal,rng_equal,batch_order_equal,counters_equal,observation
+0,before,E1,yes,yes,yes,yes,yes,yes,identical initial state
+1,before,M1,yes,yes,yes,yes,yes,yes,identical M-step input; 605 known forms in identical order
+2,after,M1,no,no,yes,yes,yes,yes,first divergence; encoder.weight_ih_l0 max_abs_delta=2.4959445e-7
+2,before,E2,no,no,yes,yes,yes,yes,model/Adam difference carries forward from M1
+3,after,E2,no,no,yes,yes,yes,yes,solver assignment matrix remains bitwise identical
+4,after,M2,no,no,yes,yes,yes,yes,small model difference amplified by later training

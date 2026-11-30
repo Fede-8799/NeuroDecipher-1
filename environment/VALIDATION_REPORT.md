@@ -1,15 +1,16 @@
 # Fase I-bis — installazione e validazione
 
-Data: 2026-11-30 UTC. Sistema Linux x86_64, Python 3.8.20 isolato, CPU.
+Data: 2026-11-30 UTC. Linux x86_64, CPython 3.8.20 in ambiente isolato, CPU.
 
-- Archivio: PASS, SHA-256 `8f22740c2a6f29637b276bd3c337fa24d23eff2a005067921d0f5c75ce566c89`; ZIP integro.
-- Payload estratto: PASS, SHA256SUMS interamente conforme; sorgenti originali 79/79.
-- Installazione: PASS; ambiente creato, pip check pulito, import di nd.main, editdistance e OR-Tools riusciti.
-- Test MIT originali: PASS, 39 passed, 3 warnings in 13.40s.
-- Helper checkpoint isolato: PASS, pesi, Adam e RNG CPU identici (split 4+6 rispetto a 10).
-- Smoke del trainer completo: FAIL. I run continuo e ripreso terminano i due round, ma compare_resume.py fallisce con `AssertionError: Mismatch: model`. Riproducibilità bitwise non dimostrata.
-- Benchmark da 1.500 epoche: non eseguito, come richiesto; smoke fallito.
+- Integrità archivio e payload: PASS. ZIP SHA-256 `8f22740c2a6f29637b276bd3c337fa24d23eff2a005067921d0f5c75ce566c89`; sorgenti MIT verificati 79/79 prima delle modifiche infrastrutturali.
+- Installazione: PASS; 71 dipendenze bloccate installate, `pip check` pulito e import richiesti riusciti.
+- Test originali MIT: PASS, 39 passed, 3 warnings in 13.40s.
+- Diagnosi resume: non era uno stato di checkpoint mancante. Il primo scarto avviene nel primo M-step su CPU multi-thread; vedi `DIAGNOSTIC_REPORT.md`.
+- Controllo due run continui, multi-thread: FAIL bitwise, primo tensore differente `encoder.weight_ih_l0`; flow e RNG finali uguali.
+- Due run continui, un thread: PASS bitwise.
+- Due run continui, un thread e algoritmi deterministici: PASS bitwise.
+- Run continuo contro interrotto/ripreso, un thread deterministico: PASS per tutti i campi del checkpoint.
+- `bash smoke.sh` aggiornato: PASS. Usa un thread CPU e algoritmi deterministici PyTorch.
+- Benchmark da 1.500 epoche: NON ESEGUITO.
 
-Warning osservati: librerie CUDA/TensorRT assenti in runtime CPU; VisibleDeprecationWarning NumPy; OR-Tools segnala pruning e aggiunge parole durante smoke. Nessun sorgente, corpus, iperparametro o solver è stato cambiato; nessun errore è stato aggirato.
-
-I log completi sono nella directory environment (integrity.log, install.log, tests.log, smoke.log); i due run con configurazioni e console log sono in validation-runs. I checkpoint completi sono conservati localmente nel workspace, ma non inclusi nel repository.
+Modificate soltanto le infrastrutture esterne `run.py`, `launch_resumable.py`, `smoke.sh` e la documentazione/manifest di integrità del pacchetto estratto. Nessun sorgente MIT, corpus, iperparametro o solver è stato modificato o sostituito. Nessuna tolleranza numerica è stata rilassata. L'ambiente virtuale già installato è rimasto in uso.
