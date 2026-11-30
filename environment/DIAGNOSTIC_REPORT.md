@@ -12,7 +12,7 @@ Repeated continuous runs and the resume path are bitwise identical when run with
 
 - Python, NumPy, and PyTorch CPU RNG snapshots match at corresponding stage boundaries; CUDA RNG is not applicable in this CPU-only environment. The final uninterrupted and resumed checkpoints also have identical RNG states.
 - Adam is identical on entry to the first M-step. Its later difference follows the first model-weight difference; it is bitwise identical in deterministic interrupted/resumed runs.
-- The solver-produced flow/assignment matrix is bitwise identical at all compared boundaries. The `PYTHONHASHSEED=0` launch setting fixes Python hash iteration across processes; the solver receives the same ordered graph and returned the same assignment in the repeated runs. No solver replacement was used.
+- The solver-produced flow/assignment matrix is bitwise identical at all compared boundaries. The `PYTHONHASHSEED=0` launch setting fixes Python hash iteration across processes; OR-Tools returned the same assignment for the compared runs. This is an observed result for this fixed workload, not a claim about all OR-Tools workloads. No solver replacement was used.
 - Exact known-word batch order is identical in corresponding M-steps.
 - Round, stage, epoch, and completion counters match at every compared boundary.
 

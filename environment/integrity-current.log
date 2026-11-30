@@ -102,3 +102,4 @@ smoke.log: OK
 smoke-default-failure.log: OK
 VALIDATION_REPORT.md: OK
 stage_comparison.csv: OK
+Original files verified: 79/79
