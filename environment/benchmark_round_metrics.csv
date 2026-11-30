@@ -1,0 +1,2 @@
+run,alignment,seed,round,epochs_completed,mle_score,flow_no_edit_score,flow_edit_score,loss_mean,nll_loss_mean,reg_loss_mean,wall_seconds,checkpoint,status
+ter4-benchmark,lag1,1234,1,150,3/455=0.0066,2/455=0.0044,2/455=0.0044,20.319,20.415,0.098,906,runs/names-extended-lag1-w1-s1234-ter4-benchmark/resume.pt,complete
