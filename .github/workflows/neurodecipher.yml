@@ -1,0 +1,298 @@
+name: NeuroDecipher - validated Names benchmarks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['training/START']
+permissions:
+  contents: read
+concurrency:
+  group: neurodecipher-names-benchmark
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        alignment: [lag1, lag2]
+    env:
+      ALIGNMENT: ${{ matrix.alignment }}
+      PYTHONHASHSEED: '0'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract original package; overlay verified infrastructure
+        run: |
+          set -euo pipefail
+          echo '8f22740c2a6f29637b276bd3c337fa24d23eff2a005067921d0f5c75ce566c89  NeuroDecipher_Work_Fase_Ibis.zip' | sha256sum -c -
+          mkdir payload
+          unzip -q NeuroDecipher_Work_Fase_Ibis.zip -d payload
+          (cd payload && sha256sum -c SHA256SUMS)
+          test "$(git hash-object environment/run.py)" = f218d65fb06d7bd428aae45b2bee91a2237c6481
+          test "$(git hash-object environment/launch_resumable.py)" = 870cf4e4aa56fbc2c1c6bee8738d093ec31113a2
+          cp environment/run.py environment/launch_resumable.py payload/
+          test "$(nproc)" -ge 2
+          lscpu
+          free -h
+      - uses: astral-sh/setup-uv@v5
+      - name: Install locked environment and verify original MIT tests
+        timeout-minutes: 30
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          bash install.sh 2>&1 | tee ci-install.log
+          source .venv/bin/activate
+          python -c 'import torch; assert torch.__version__ == "1.13.1+cpu"'
+          bash test_original.sh 2>&1 | tee ci-tests.log
+      - name: Reproducibility gate for this runner
+        timeout-minutes: 15
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          p=.venv/bin/python
+          "$p" test_checkpoint.py
+          base="runs/names-smoke-${ALIGNMENT}-w1-s1234"
+          args=(names --preset smoke --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 1)
+          "$p" run.py "${args[@]}" --tag ci-a
+          "$p" run.py "${args[@]}" --tag ci-b
+          "$p" run.py "${args[@]}" --tag ci-c --stop-after-stage 2
+          "$p" run.py "${args[@]}" --tag ci-c --resume
+          "$p" compare_resume.py "$base-ci-a/resume.pt" "$base-ci-b/resume.pt"
+          "$p" compare_resume.py "$base-ci-a/resume.pt" "$base-ci-c/resume.pt"
+      - name: Train round 1 of 10
+        id: round1
+        timeout-minutes: 29
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          .venv/bin/python run.py names --preset extended --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 5 --tag github-ci --stop-after-stage 151
+          d="runs/names-extended-${ALIGNMENT}-w1-s1234-github-ci"
+          (cd "$d" && sha256sum resume.pt config.json > CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 151; assert s["finished"] == False' "$d/resume.pt"
+      - name: Archive round 1 checkpoint and logs
+        if: ${{ always() && !cancelled() && (steps.round1.outcome == 'success' || steps.round1.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: names-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}-round-1
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/resume.pt
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/config.json
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/console.log
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/CHECKPOINT.sha256
+      - name: Train round 2 of 10
+        id: round2
+        timeout-minutes: 29
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          .venv/bin/python run.py names --preset extended --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 5 --tag github-ci --stop-after-stage 302 --resume
+          d="runs/names-extended-${ALIGNMENT}-w1-s1234-github-ci"
+          (cd "$d" && sha256sum resume.pt config.json > CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 302; assert s["finished"] == False' "$d/resume.pt"
+      - name: Archive round 2 checkpoint and logs
+        if: ${{ always() && !cancelled() && (steps.round2.outcome == 'success' || steps.round2.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: names-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}-round-2
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/resume.pt
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/config.json
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/console.log
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/CHECKPOINT.sha256
+      - name: Train round 3 of 10
+        id: round3
+        timeout-minutes: 29
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          .venv/bin/python run.py names --preset extended --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 5 --tag github-ci --stop-after-stage 453 --resume
+          d="runs/names-extended-${ALIGNMENT}-w1-s1234-github-ci"
+          (cd "$d" && sha256sum resume.pt config.json > CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 453; assert s["finished"] == False' "$d/resume.pt"
+      - name: Archive round 3 checkpoint and logs
+        if: ${{ always() && !cancelled() && (steps.round3.outcome == 'success' || steps.round3.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: names-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}-round-3
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/resume.pt
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/config.json
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/console.log
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/CHECKPOINT.sha256
+      - name: Train round 4 of 10
+        id: round4
+        timeout-minutes: 29
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          .venv/bin/python run.py names --preset extended --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 5 --tag github-ci --stop-after-stage 604 --resume
+          d="runs/names-extended-${ALIGNMENT}-w1-s1234-github-ci"
+          (cd "$d" && sha256sum resume.pt config.json > CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 604; assert s["finished"] == False' "$d/resume.pt"
+      - name: Archive round 4 checkpoint and logs
+        if: ${{ always() && !cancelled() && (steps.round4.outcome == 'success' || steps.round4.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: names-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}-round-4
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/resume.pt
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/config.json
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/console.log
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/CHECKPOINT.sha256
+      - name: Train round 5 of 10
+        id: round5
+        timeout-minutes: 29
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          .venv/bin/python run.py names --preset extended --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 5 --tag github-ci --stop-after-stage 755 --resume
+          d="runs/names-extended-${ALIGNMENT}-w1-s1234-github-ci"
+          (cd "$d" && sha256sum resume.pt config.json > CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 755; assert s["finished"] == False' "$d/resume.pt"
+      - name: Archive round 5 checkpoint and logs
+        if: ${{ always() && !cancelled() && (steps.round5.outcome == 'success' || steps.round5.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: names-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}-round-5
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/resume.pt
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/config.json
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/console.log
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/CHECKPOINT.sha256
+      - name: Train round 6 of 10
+        id: round6
+        timeout-minutes: 29
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          .venv/bin/python run.py names --preset extended --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 5 --tag github-ci --stop-after-stage 906 --resume
+          d="runs/names-extended-${ALIGNMENT}-w1-s1234-github-ci"
+          (cd "$d" && sha256sum resume.pt config.json > CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 906; assert s["finished"] == False' "$d/resume.pt"
+      - name: Archive round 6 checkpoint and logs
+        if: ${{ always() && !cancelled() && (steps.round6.outcome == 'success' || steps.round6.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: names-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}-round-6
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/resume.pt
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/config.json
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/console.log
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/CHECKPOINT.sha256
+      - name: Train round 7 of 10
+        id: round7
+        timeout-minutes: 29
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          .venv/bin/python run.py names --preset extended --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 5 --tag github-ci --stop-after-stage 1057 --resume
+          d="runs/names-extended-${ALIGNMENT}-w1-s1234-github-ci"
+          (cd "$d" && sha256sum resume.pt config.json > CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 1057; assert s["finished"] == False' "$d/resume.pt"
+      - name: Archive round 7 checkpoint and logs
+        if: ${{ always() && !cancelled() && (steps.round7.outcome == 'success' || steps.round7.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: names-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}-round-7
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/resume.pt
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/config.json
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/console.log
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/CHECKPOINT.sha256
+      - name: Train round 8 of 10
+        id: round8
+        timeout-minutes: 29
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          .venv/bin/python run.py names --preset extended --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 5 --tag github-ci --stop-after-stage 1208 --resume
+          d="runs/names-extended-${ALIGNMENT}-w1-s1234-github-ci"
+          (cd "$d" && sha256sum resume.pt config.json > CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 1208; assert s["finished"] == False' "$d/resume.pt"
+      - name: Archive round 8 checkpoint and logs
+        if: ${{ always() && !cancelled() && (steps.round8.outcome == 'success' || steps.round8.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: names-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}-round-8
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/resume.pt
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/config.json
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/console.log
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/CHECKPOINT.sha256
+      - name: Train round 9 of 10
+        id: round9
+        timeout-minutes: 29
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          .venv/bin/python run.py names --preset extended --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 5 --tag github-ci --stop-after-stage 1359 --resume
+          d="runs/names-extended-${ALIGNMENT}-w1-s1234-github-ci"
+          (cd "$d" && sha256sum resume.pt config.json > CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 1359; assert s["finished"] == False' "$d/resume.pt"
+      - name: Archive round 9 checkpoint and logs
+        if: ${{ always() && !cancelled() && (steps.round9.outcome == 'success' || steps.round9.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: names-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}-round-9
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/resume.pt
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/config.json
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/console.log
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/CHECKPOINT.sha256
+      - name: Train round 10 of 10
+        id: round10
+        timeout-minutes: 29
+        working-directory: payload
+        run: |
+          set -euo pipefail
+          .venv/bin/python run.py names --preset extended --seed 1234 --alignment "$ALIGNMENT" --warmup-rounds 1 --threads 2 --deterministic --save-every 5 --tag github-ci --stop-after-stage 1510 --resume
+          d="runs/names-extended-${ALIGNMENT}-w1-s1234-github-ci"
+          (cd "$d" && sha256sum resume.pt config.json > CHECKPOINT.sha256)
+          .venv/bin/python -c 'import sys; from checkpoint import load_local; s=load_local(sys.argv[1]); assert s["steps"] == 1510; assert s["finished"] == True' "$d/resume.pt"
+      - name: Archive round 10 checkpoint and logs
+        if: ${{ always() && !cancelled() && (steps.round10.outcome == 'success' || steps.round10.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: names-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}-round-10
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/resume.pt
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/config.json
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/console.log
+            payload/runs/names-extended-${{ matrix.alignment }}-w1-s1234-github-ci/CHECKPOINT.sha256
+      - name: Archive validation logs
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-${{ matrix.alignment }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            payload/ci-install.log
+            payload/ci-tests.log
+            payload/runs/*smoke*/config.json
+            payload/runs/*smoke*/console.log
