@@ -1,0 +1,76 @@
+{
+  "alignment": {
+    "ideal": {
+      "lag1": {
+        "raw_interior": 3.0,
+        "wrapper": 2.0,
+        "left_boundary": 0.0,
+        "removed_interior": 1.0
+      },
+      "lag2": {
+        "raw_interior": 0.0,
+        "wrapper": 0.0,
+        "left_boundary": 0.0,
+        "removed_interior": 0.0
+      }
+    },
+    "terminal_plateau": {
+      "lag1": {
+        "raw_interior": 5.0,
+        "wrapper": 2.0,
+        "left_boundary": 0.0,
+        "removed_interior": 3.0
+      },
+      "lag2": {
+        "raw_interior": 2.0,
+        "wrapper": 0.0,
+        "left_boundary": 0.0,
+        "removed_interior": 2.0
+      }
+    },
+    "fuzzy": {
+      "lag1": {
+        "raw_interior": 4.205,
+        "wrapper": 1.0316250000000002,
+        "left_boundary": 0.03999999999999998,
+        "removed_interior": 3.2133749999999996
+      },
+      "lag2": {
+        "raw_interior": 2.37,
+        "wrapper": 0.6320000000000001,
+        "left_boundary": 0.4000000000000001,
+        "removed_interior": 2.138
+      }
+    }
+  },
+  "nll_after_source_swap": {
+    "uniform_flow": [
+      1.0598077690046188,
+      1.0598077690046188
+    ],
+    "asymmetric_flow": [
+      0.4117768258458151,
+      1.829115686738447
+    ]
+  },
+  "evaluator_partial_demand": {
+    "upstream_hits": 2,
+    "positive_flow_hits": 1
+  },
+  "names_uniform_flow_per_edge": 0.000818352683027725,
+  "names_uniform_batch_masses": [
+    376.0330578512397,
+    78.96694214876032
+  ],
+  "fixed_regularizer_per_batch_ratio": 4.761904761904762,
+  "temperature_example": {
+    "raw": [
+      0.6,
+      0.4
+    ],
+    "alpha10": [
+      0.9829540725450702,
+      0.017045927454929853
+    ]
+  }
+}
