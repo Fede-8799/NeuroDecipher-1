@@ -30,6 +30,8 @@ The compared checkpoint includes model, optimizer, RNG, flow assignment matrix, 
 
 The clean interval contained exactly one primary lag1 process and one independent lag2 smoke process; earlier contaminated samples were excluded. Across 19 seconds, the primary completed 3 M-step epochs and the lag2 smoke completed 2, for 5 combined epochs (0.263 epochs/s). The primary-only baseline from its first 20 measured epochs averaged 5.001 seconds per epoch (0.200 epochs/s). The observed aggregate increase was about 32%; the primary ran at 3/19 = 0.158 epochs/s during the overlap. This is a short smoke measurement, not a full-round throughput estimate.
 
+Console snapshots are archived under `logs/phase_i_ter_lag2_smoke_runs.log` and `logs/phase_i_ter_primary_progress_snapshot_20261130.log`; measured rates are in `phase_i_ter_parallel_metrics.csv`.
+
 Memory remained around 7 GiB available during the clean sample. The lag2 smoke M-step times were 7.11 and 8.44 seconds; primary M-step times in the same interval were approximately 5.2–6.5 seconds. No solver, trainer, checkpoint, or non-finite-loss error was observed.
 
 ## Active benchmark instances
