@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 37979)
-Total output lines: 2485
-
 Snapshot of the original primary lag1 process stdout at 2026-11-30 UTC.
 ND_RUN_CONFIG {"alignment": "lag1", "batch_size": 500, "capacity": 1, "corpus": "names", "corpus_sha256": "525d035799ba0422e3d28e0584c5b564d0599f7f2c57a7b1df08ff89787cbd6f", "deterministic": true, "dropout": 0.5, "embedding": 250, "epochs_per_round": 150, "eval_interval": 150, "hidden": 250, "increment": 228, "interop_threads": 1, "inventory": 100, "lr": 0.005, "momentum": 0.9, "num_cognates": 455, "preset": "extended", "reg": 0.5, "rounds": 10, "save_every": 5, "seed": 1234, "source_manifest_sha256": "f66c6eeb37cbb7086ae7a984d07ca6a851f2281cb087211761a8fa7284f95e94", "threads": 4, "top_k": 5, "warmup_rounds": 1}
 2026-11-30 15:41:24.741939: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX2 AVX512F AVX512_VNNI AVX512_BF16 FMA
@@ -974,7 +971,536 @@ INFO - 11/30/26 15:48:02 - 0:06:36 at logger.py:180 -
           | nll_loss    | 10002.977 | 455.0  | 21.985 |
           | num_samples | 605       | N/A    | N/A    |
           | reg_loss    | 135.19    | 455.0  | 0.297  |
-          +------------…7979 tokens truncated…7 | 455.0  | 21.297 |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 61, "round": 1, "seconds": 5.026042062999977}
+ND_STAGE {"step": 62, "round": 1, "stage": "M step", "epoch": 61, "finished": false}
+INFO - 11/30/26 15:48:07 - 0:06:41 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 62                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 6155.443 | 605    | 10.174 |
+          | loss        | 44.339   | 2      | 22.17  |
+          | nll_loss    | 10038.18 | 455.0  | 22.062 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 139.122  | 455.0  | 0.306  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 62, "round": 1, "seconds": 5.423767925999982}
+ND_STAGE {"step": 63, "round": 1, "stage": "M step", "epoch": 62, "finished": false}
+INFO - 11/30/26 15:48:13 - 0:06:47 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 63                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 3053.67  | 605    | 5.047  |
+          | loss        | 44.274   | 2      | 22.137 |
+          | nll_loss    | 9973.296 | 455.0  | 21.919 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 125.145  | 455.0  | 0.275  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 63, "round": 1, "seconds": 5.711395625000023}
+ND_STAGE {"step": 64, "round": 1, "stage": "M step", "epoch": 63, "finished": false}
+INFO - 11/30/26 15:48:19 - 0:06:53 at logger.py:180 - 
+          +-------------------------------------------+
+          |                 Epoch: 64                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 5005.277  | 605    | 8.273  |
+          | loss        | 44.629    | 2      | 22.314 |
+          | nll_loss    | 10006.418 | 455.0  | 21.992 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 143.445   | 455.0  | 0.315  |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 64, "round": 1, "seconds": 6.232511214999931}
+ND_STAGE {"step": 65, "round": 1, "stage": "M step", "epoch": 64, "finished": false}
+INFO - 11/30/26 15:48:25 - 0:06:58 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 65                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 6383.842 | 605    | 10.552 |
+          | loss        | 44.359   | 2      | 22.179 |
+          | nll_loss    | 9986.415 | 455.0  | 21.948 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 146.054  | 455.0  | 0.321  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 65, "round": 1, "seconds": 5.351055172000088}
+ND_STAGE {"step": 66, "round": 1, "stage": "M step", "epoch": 65, "finished": false}
+INFO - 11/30/26 15:48:31 - 0:07:05 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 66                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 5804.314 | 605    | 9.594  |
+          | loss        | 44.811   | 2      | 22.405 |
+          | nll_loss    | 9962.896 | 455.0  | 21.896 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 153.241  | 455.0  | 0.337  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 66, "round": 1, "seconds": 6.707142942000019}
+ND_STAGE {"step": 67, "round": 1, "stage": "M step", "epoch": 66, "finished": false}
+INFO - 11/30/26 15:48:38 - 0:07:12 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 67                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 6190.146 | 605    | 10.232 |
+          | loss        | 44.85    | 2      | 22.425 |
+          | nll_loss    | 9989.008 | 455.0  | 21.954 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 207.767  | 455.0  | 0.457  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 67, "round": 1, "seconds": 7.066424233999896}
+ND_STAGE {"step": 68, "round": 1, "stage": "M step", "epoch": 67, "finished": false}
+INFO - 11/30/26 15:48:44 - 0:07:18 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 68                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 2636.066 | 605    | 4.357  |
+          | loss        | 43.841   | 2      | 21.92  |
+          | nll_loss    | 9901.16  | 455.0  | 21.761 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 138.205  | 455.0  | 0.304  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 68, "round": 1, "seconds": 5.891594126999962}
+ND_STAGE {"step": 69, "round": 1, "stage": "M step", "epoch": 68, "finished": false}
+INFO - 11/30/26 15:48:50 - 0:07:24 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 69                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 5615.734 | 605    | 9.282  |
+          | loss        | 44.386   | 2      | 22.193 |
+          | nll_loss    | 9968.107 | 455.0  | 21.908 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 155.291  | 455.0  | 0.341  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 69, "round": 1, "seconds": 5.798161879999952}
+ND_STAGE {"step": 70, "round": 1, "stage": "M step", "epoch": 69, "finished": false}
+INFO - 11/30/26 15:48:55 - 0:07:29 at logger.py:180 - 
+          +-------------------------------------------+
+          |                 Epoch: 70                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 11751.215 | 605    | 19.423 |
+          | loss        | 45.955    | 2      | 22.978 |
+          | nll_loss    | 10064.039 | 455.0  | 22.119 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 240.781   | 455.0  | 0.529  |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 70, "round": 1, "seconds": 5.180899447999991}
+ND_STAGE {"step": 71, "round": 1, "stage": "M step", "epoch": 70, "finished": false}
+INFO - 11/30/26 15:49:02 - 0:07:36 at logger.py:180 - 
+          +-------------------------------------------+
+          |                 Epoch: 71                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 9617.21   | 605    | 15.896 |
+          | loss        | 45.781    | 2      | 22.89  |
+          | nll_loss    | 10069.966 | 455.0  | 22.132 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 463.943   | 455.0  | 1.02   |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 71, "round": 1, "seconds": 6.462993138000002}
+ND_STAGE {"step": 72, "round": 1, "stage": "M step", "epoch": 71, "finished": false}
+INFO - 11/30/26 15:49:08 - 0:07:42 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 72                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 7602.143 | 605    | 12.566 |
+          | loss        | 44.409   | 2      | 22.205 |
+          | nll_loss    | 9997.74  | 455.0  | 21.973 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 275.874  | 455.0  | 0.606  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 72, "round": 1, "seconds": 5.775048986999991}
+ND_STAGE {"step": 73, "round": 1, "stage": "M step", "epoch": 72, "finished": false}
+INFO - 11/30/26 15:49:14 - 0:07:47 at logger.py:180 - 
+          +-------------------------------------------+
+          |                 Epoch: 73                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 12859.816 | 605    | 21.256 |
+          | loss        | 45.736    | 2      | 22.868 |
+          | nll_loss    | 10177.951 | 455.0  | 22.369 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 287.38    | 455.0  | 0.632  |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 73, "round": 1, "seconds": 5.7177431559998695}
+ND_STAGE {"step": 74, "round": 1, "stage": "M step", "epoch": 73, "finished": false}
+INFO - 11/30/26 15:49:19 - 0:07:53 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 74                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 4546.914 | 605    | 7.516  |
+          | loss        | 43.853   | 2      | 21.926 |
+          | nll_loss    | 9901.137 | 455.0  | 21.761 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 194.425  | 455.0  | 0.427  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 74, "round": 1, "seconds": 5.883301138999968}
+ND_STAGE {"step": 75, "round": 1, "stage": "M step", "epoch": 74, "finished": false}
+INFO - 11/30/26 15:49:25 - 0:07:59 at logger.py:180 - 
+          +-------------------------------------------+
+          |                 Epoch: 75                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 18995.523 | 605    | 31.398 |
+          | loss        | 46.933    | 2      | 23.466 |
+          | nll_loss    | 10350.9   | 455.0  | 22.749 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 225.407   | 455.0  | 0.495  |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 75, "round": 1, "seconds": 5.2399329279999165}
+ND_STAGE {"step": 76, "round": 1, "stage": "M step", "epoch": 75, "finished": false}
+INFO - 11/30/26 15:49:30 - 0:08:04 at logger.py:180 - 
+          +-------------------------------------------+
+          |                 Epoch: 76                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 10081.321 | 605    | 16.663 |
+          | loss        | 45.709    | 2      | 22.854 |
+          | nll_loss    | 10249.624 | 455.0  | 22.527 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 363.827   | 455.0  | 0.8    |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 76, "round": 1, "seconds": 5.307003148999911}
+ND_STAGE {"step": 77, "round": 1, "stage": "M step", "epoch": 76, "finished": false}
+INFO - 11/30/26 15:49:36 - 0:08:10 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 77                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 4025.936 | 605    | 6.654  |
+          | loss        | 44.808   | 2      | 22.404 |
+          | nll_loss    | 9961.521 | 455.0  | 21.893 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 210.207  | 455.0  | 0.462  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 77, "round": 1, "seconds": 6.162210945999959}
+ND_STAGE {"step": 78, "round": 1, "stage": "M step", "epoch": 77, "finished": false}
+INFO - 11/30/26 15:49:41 - 0:08:15 at logger.py:180 - 
+          +-------------------------------------------+
+          |                 Epoch: 78                 |
+          +-------------+-----------+--------+--------+
+          | name        | value     | weight | mean   |
+          +-------------+-----------+--------+--------+
+          | grad_norm   | 8744.201  | 605    | 14.453 |
+          | loss        | 44.396    | 2      | 22.198 |
+          | nll_loss    | 10071.626 | 455.0  | 22.135 |
+          | num_samples | 605       | N/A    | N/A    |
+          | reg_loss    | 216.364   | 455.0  | 0.476  |
+          +-------------+-----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 78, "round": 1, "seconds": 5.219344585000044}
+ND_STAGE {"step": 79, "round": 1, "stage": "M step", "epoch": 78, "finished": false}
+INFO - 11/30/26 15:49:48 - 0:08:21 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 79                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 4342.601 | 605    | 7.178  |
+          | loss        | 44.724   | 2      | 22.362 |
+          | nll_loss    | 9975.63  | 455.0  | 21.924 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 204.015  | 455.0  | 0.448  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 79, "round": 1, "seconds": 6.198778962000006}
+ND_STAGE {"step": 80, "round": 1, "stage": "M step", "epoch": 79, "finished": false}
+INFO - 11/30/26 15:49:53 - 0:08:27 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 80                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 4853.762 | 605    | 8.023  |
+          | loss        | 44.451   | 2      | 22.226 |
+          | nll_loss    | 9936.075 | 455.0  | 21.838 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 169.777  | 455.0  | 0.373  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 80, "round": 1, "seconds": 5.377013646000023}
+ND_STAGE {"step": 81, "round": 1, "stage": "M step", "epoch": 80, "finished": false}
+INFO - 11/30/26 15:49:59 - 0:08:33 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 81                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 6345.678 | 605    | 10.489 |
+          | loss        | 43.727   | 2      | 21.863 |
+          | nll_loss    | 9879.23  | 455.0  | 21.713 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 146.103  | 455.0  | 0.321  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 81, "round": 1, "seconds": 5.6965000000000146}
+ND_STAGE {"step": 82, "round": 1, "stage": "M step", "epoch": 81, "finished": false}
+INFO - 11/30/26 15:50:05 - 0:08:38 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 82                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 6253.853 | 605    | 10.337 |
+          | loss        | 44.013   | 2      | 22.007 |
+          | nll_loss    | 9936.17  | 455.0  | 21.838 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 123.994  | 455.0  | 0.273  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 82, "round": 1, "seconds": 5.8253603519999615}
+ND_STAGE {"step": 83, "round": 1, "stage": "M step", "epoch": 82, "finished": false}
+INFO - 11/30/26 15:50:11 - 0:08:44 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 83                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 4655.571 | 605    | 7.695  |
+          | loss        | 44.672   | 2      | 22.336 |
+          | nll_loss    | 9882.555 | 455.0  | 21.72  |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 161.407  | 455.0  | 0.355  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 83, "round": 1, "seconds": 6.005293144999996}
+ND_STAGE {"step": 84, "round": 1, "stage": "M step", "epoch": 83, "finished": false}
+INFO - 11/30/26 15:50:16 - 0:08:50 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 84                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 10083.36 | 605    | 16.667 |
+          | loss        | 44.338   | 2      | 22.169 |
+          | nll_loss    | 9934.082 | 455.0  | 21.833 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 147.011  | 455.0  | 0.323  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 84, "round": 1, "seconds": 5.503778468999826}
+ND_STAGE {"step": 85, "round": 1, "stage": "M step", "epoch": 84, "finished": false}
+INFO - 11/30/26 15:50:23 - 0:08:56 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 85                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 4214.173 | 605    | 6.966  |
+          | loss        | 44.322   | 2      | 22.161 |
+          | nll_loss    | 9826.952 | 455.0  | 21.598 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 118.745  | 455.0  | 0.261  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 85, "round": 1, "seconds": 6.483441676999973}
+ND_STAGE {"step": 86, "round": 1, "stage": "M step", "epoch": 85, "finished": false}
+INFO - 11/30/26 15:50:28 - 0:09:02 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 86                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 2782.51  | 605    | 4.599  |
+          | loss        | 43.908   | 2      | 21.954 |
+          | nll_loss    | 9798.429 | 455.0  | 21.535 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 105.362  | 455.0  | 0.232  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 86, "round": 1, "seconds": 5.895530954999913}
+ND_STAGE {"step": 87, "round": 1, "stage": "M step", "epoch": 86, "finished": false}
+INFO - 11/30/26 15:50:35 - 0:09:08 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 87                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 4704.534 | 605    | 7.776  |
+          | loss        | 43.551   | 2      | 21.776 |
+          | nll_loss    | 9777.186 | 455.0  | 21.488 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 106.57   | 455.0  | 0.234  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 87, "round": 1, "seconds": 6.041386067000076}
+ND_STAGE {"step": 88, "round": 1, "stage": "M step", "epoch": 87, "finished": false}
+INFO - 11/30/26 15:50:41 - 0:09:14 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 88                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 3962.58  | 605    | 6.55   |
+          | loss        | 43.92    | 2      | 21.96  |
+          | nll_loss    | 9806.352 | 455.0  | 21.552 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 114.088  | 455.0  | 0.251  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 88, "round": 1, "seconds": 6.059546166000018}
+ND_STAGE {"step": 89, "round": 1, "stage": "M step", "epoch": 88, "finished": false}
+INFO - 11/30/26 15:50:46 - 0:09:20 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 89                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 3496.935 | 605    | 5.78   |
+          | loss        | 43.073   | 2      | 21.537 |
+          | nll_loss    | 9763.547 | 455.0  | 21.458 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 100.298  | 455.0  | 0.22   |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 89, "round": 1, "seconds": 5.877206732999866}
+ND_STAGE {"step": 90, "round": 1, "stage": "M step", "epoch": 89, "finished": false}
+INFO - 11/30/26 15:50:53 - 0:09:26 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 90                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 3152.942 | 605    | 5.211  |
+          | loss        | 43.127   | 2      | 21.564 |
+          | nll_loss    | 9748.224 | 455.0  | 21.425 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 91.069   | 455.0  | 0.2    |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 90, "round": 1, "seconds": 6.0619328909999695}
+ND_STAGE {"step": 91, "round": 1, "stage": "M step", "epoch": 90, "finished": false}
+INFO - 11/30/26 15:50:58 - 0:09:32 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 91                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 2703.81  | 605    | 4.469  |
+          | loss        | 43.182   | 2      | 21.591 |
+          | nll_loss    | 9714.812 | 455.0  | 21.351 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 89.578   | 455.0  | 0.197  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 91, "round": 1, "seconds": 5.6993445600001}
+ND_STAGE {"step": 92, "round": 1, "stage": "M step", "epoch": 91, "finished": false}
+INFO - 11/30/26 15:51:04 - 0:09:38 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 92                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 6564.657 | 605    | 10.851 |
+          | loss        | 43.545   | 2      | 21.773 |
+          | nll_loss    | 9775.644 | 455.0  | 21.485 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 85.514   | 455.0  | 0.188  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 92, "round": 1, "seconds": 5.667509418999998}
+ND_STAGE {"step": 93, "round": 1, "stage": "M step", "epoch": 92, "finished": false}
+INFO - 11/30/26 15:51:10 - 0:09:44 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 93                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 3019.079 | 605    | 4.99   |
+          | loss        | 42.834   | 2      | 21.417 |
+          | nll_loss    | 9685.66  | 455.0  | 21.287 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 79.876   | 455.0  | 0.176  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 93, "round": 1, "seconds": 5.782031848000088}
+ND_STAGE {"step": 94, "round": 1, "stage": "M step", "epoch": 93, "finished": false}
+INFO - 11/30/26 15:51:16 - 0:09:50 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 94                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 3553.201 | 605    | 5.873  |
+          | loss        | 43.35    | 2      | 21.675 |
+          | nll_loss    | 9733.59  | 455.0  | 21.392 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 83.397   | 455.0  | 0.183  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 94, "round": 1, "seconds": 5.944701119999991}
+ND_STAGE {"step": 95, "round": 1, "stage": "M step", "epoch": 94, "finished": false}
+INFO - 11/30/26 15:51:22 - 0:09:55 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 95                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 3225.402 | 605    | 5.331  |
+          | loss        | 42.961   | 2      | 21.481 |
+          | nll_loss    | 9670.162 | 455.0  | 21.253 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 79.417   | 455.0  | 0.175  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": true, "epoch": 95, "round": 1, "seconds": 5.901315925000063}
+ND_STAGE {"step": 96, "round": 1, "stage": "M step", "epoch": 95, "finished": false}
+INFO - 11/30/26 15:51:27 - 0:10:01 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 96                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 3074.167 | 605    | 5.081  |
+          | loss        | 43.183   | 2      | 21.591 |
+          | nll_loss    | 9690.4   | 455.0  | 21.298 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 79.479   | 455.0  | 0.175  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 96, "round": 1, "seconds": 5.714363047999996}
+ND_STAGE {"step": 97, "round": 1, "stage": "M step", "epoch": 96, "finished": false}
+INFO - 11/30/26 15:51:33 - 0:10:07 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 97                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 4000.362 | 605    | 6.612  |
+          | loss        | 43.004   | 2      | 21.502 |
+          | nll_loss    | 9679.477 | 455.0  | 21.274 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 117.838  | 455.0  | 0.259  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 97, "round": 1, "seconds": 5.636593459000096}
+ND_STAGE {"step": 98, "round": 1, "stage": "M step", "epoch": 97, "finished": false}
+INFO - 11/30/26 15:51:39 - 0:10:13 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 98                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 2592.075 | 605    | 4.284  |
+          | loss        | 43.126   | 2      | 21.563 |
+          | nll_loss    | 9656.047 | 455.0  | 21.222 |
+          | num_samples | 605      | N/A    | N/A    |
+          | reg_loss    | 133.892  | 455.0  | 0.294  |
+          +-------------+----------+--------+--------+
+ND_EPOCH_TIME {"checkpoint_saved": false, "epoch": 98, "round": 1, "seconds": 6.067638600000009}
+ND_STAGE {"step": 99, "round": 1, "stage": "M step", "epoch": 98, "finished": false}
+INFO - 11/30/26 15:51:44 - 0:10:18 at logger.py:180 - 
+          +------------------------------------------+
+          |                Epoch: 99                 |
+          +-------------+----------+--------+--------+
+          | name        | value    | weight | mean   |
+          +-------------+----------+--------+--------+
+          | grad_norm   | 3808.096 | 605    | 6.294  |
+          | loss        | 42.854   | 2      | 21.427 |
+          | nll_loss    | 9690.257 | 455.0  | 21.297 |
           | num_samples | 605      | N/A    | N/A    |
           | reg_loss    | 116.453  | 455.0  | 0.256  |
           +-------------+----------+--------+--------+
