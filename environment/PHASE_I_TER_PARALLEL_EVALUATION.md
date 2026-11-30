@@ -47,7 +47,11 @@ At the time of this report, both checkpoints were present and readable, and both
 
 The primary lag1 instance completed round 1 (150 M-step epochs). At epoch 150 the upstream evaluator reported MLE 3/455 (0.0066), flow without edit 2/455 (0.0044), and flow with edit 2/455 (0.0044). Mean training loss was 20.319 (NLL 20.415; regularization 0.098). Elapsed wall time from process start to the round result was 906 seconds; this includes the runtime overlap noted above and should not be treated as a clean single-instance benchmark. The round result is recorded in `benchmark_round_metrics.csv`.
 
-The lag2 instance has not completed its first round; no lag2 round score is reported yet.
+Both instances completed round 1. The lag2 run reported MLE 1/455 (0.0022), flow without edit 5/455 (0.0110), and flow with edit 2/455 (0.0044); mean loss was 20.945 (NLL 20.317; regularization 0.908). Its elapsed wall time from process start to the round result was 848 seconds. The result is recorded in `benchmark_round_metrics.csv`.
+
+## Latest execution status (2026-11-30, 16:08 UTC)
+
+The last visible log entries were lag1 round 2 epoch 241 at 16:04:40 UTC and lag2 round 2 epoch 152 at 16:04:42 UTC. Last verified checkpoints were lag1 at 16:04:34 UTC (steps 242, durable through epoch 240) and lag2 at 16:04:31 UTC (steps 152, after the round 2 E-step). Both checkpoint fingerprints matched their saved configurations; checkpoint files loaded successfully; source integrity was 79/79 and the configured corpus/source hashes matched. The selected execution environment then became unavailable. Resume launch calls failed at the executor transport layer before returning session IDs; with the environment offline, it was not possible to determine whether either launch was partially accepted or to verify later process status. No further restart was attempted.
 
 ## Operational note
 
