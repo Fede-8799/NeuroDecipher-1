@@ -67,13 +67,14 @@ def main():
     p.add_argument('--seed',type=int,required=True)
     p.add_argument('--arm',choices=['full','subset'],required=True)
     p.add_argument('--dry-run',action='store_true')
+    p.add_argument('--threads',type=int,choices=[2,4],default=4)
     a=p.parse_args()
     header,sample,_=split()
     out=ROOT/'diagnostic'/f'{a.arm}-s{a.seed}'
     total,inc=(455,50) if a.arm=='full' else (46,5)
     corpus=FULL if a.arm=='full' else out/'subset.cog'
     cfg=dict(arm=a.arm,seed=a.seed,alignment='lag2',rounds=10,epochs_per_round=150,
-       warmup_rounds=5,num_cognates=total,increment=inc,threads=2,interop_threads=1,
+       warmup_rounds=5,num_cognates=total,increment=inc,threads=a.threads,interop_threads=1,
        deterministic=True,save_every=5,batch_size=500,embedding=250,hidden=250,
        inventory=100,reg=.5,dropout=.5,lr=.005,momentum=.9,capacity=1,top_k=5,
        eval_interval=150,full_corpus_sha256=sha(FULL),split_seed=20261130,
@@ -89,7 +90,7 @@ def main():
     env=os.environ.copy()
     env.pop('CUDA_VISIBLE_DEVICES',None)
     env.update(ND_OUTPUT=str(out),ND_RESUME='0',ND_SAVE_EVERY='5',
-       OMP_NUM_THREADS='2',MKL_NUM_THREADS='2',OPENBLAS_NUM_THREADS='1',
+       OMP_NUM_THREADS=str(a.threads),MKL_NUM_THREADS=str(a.threads),OPENBLAS_NUM_THREADS='1',
        TF_NUM_INTEROP_THREADS='1',TF_NUM_INTRAOP_THREADS='1',PYTHONHASHSEED='0',
        PYTHONUNBUFFERED='1',ND_DETERMINISTIC='1')
     def execute(command,location,log):
