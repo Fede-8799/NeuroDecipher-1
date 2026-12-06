@@ -1,0 +1,37 @@
+name: Pinned modern decoder runtime
+description: Install isolated pinned xib runtime and verify the vendored files against Git blobs.
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: Fede-8799/DecipherUnsegmented
+        ref: 34203021a9d0092d3efa3b1baf3bbc47fd37fd91
+        path: modern
+        sparse-checkout: reproduction
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: |
+        set -euo pipefail
+        test "$(nproc)" -ge 4
+        python - <<'PY'
+        import json, subprocess, shutil
+        from pathlib import Path
+        root=Path("environment/distributed_linear_b")
+        meta=json.loads((root/"vendor.json").read_text())
+        assert subprocess.check_output(["git","-C","modern","rev-parse","HEAD"],text=True).strip()==meta["commit"]
+        for path,sha in meta["files"].items():
+            local=root/"vendor"/path
+            target=Path("modern/reproduction")/path
+            for file in (local,target):
+                assert subprocess.check_output(["git","hash-object",str(file)],text=True).strip()==sha, file
+            shutil.copyfile(local,target)
+        PY
+        python -m pip -q install uv==0.13.9
+        uv python install 3.8.20
+        PYTHON38="$(uv python find 3.8.20)" bash modern/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" > "$RUNNER_TEMP/install.log" 2>&1 || { tail -60 "$RUNNER_TEMP/install.log"; exit 1; }
+        "$RUNNER_TEMP/tacl/venv/bin/python" -m pip install --no-deps ortools==9.10.4067 rapidfuzz==3.9.7
+        python -m py_compile environment/distributed_linear_b/pilot.py
