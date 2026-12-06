@@ -1,4 +1,4 @@
-name: Linear B distributed full corpus - portable RNG one update gate
+name: Linear B distributed full corpus - deterministic CPU and numeric gate
 on:
   push:
     branches: ['research/linear-b-distributed-feasibility']
@@ -152,10 +152,11 @@ jobs:
           bash environment/distributed_linear_b/run.sh finalize --count ${{ needs.reference.outputs.count }}
           cat result/report.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: ${{ always() && !cancelled() }}
         with:
           name: pilot-result
           path: |
             result/report.json
             result/checkpoint.pt
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7

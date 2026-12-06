@@ -19,6 +19,11 @@ os.environ.setdefault("MKL_CBWR", "COMPATIBLE")
 
 import numpy as np
 import torch
+
+# Disable vendor-specific convolution kernels across heterogeneous CPU hosts.
+# Keep the model, dtype, four threads, optimizer and equivalence tolerance unchanged.
+torch.backends.mkldnn.enabled = False
+torch.use_deterministic_algorithms(True)
 from mit2019.run import build_model
 from mit2019.training import FlowTraining, Schedule
 from mit2019.objective import flow_objective
@@ -68,19 +73,67 @@ def load(p):
 def tensor(x):
     return x.rename(None).detach().clone()
 
-def check(a, b):
-    if isinstance(a, torch.Tensor):
-        torch.testing.assert_close(a.rename(None), b.rename(None), atol=ATOL, rtol=RTOL, equal_nan=False)
-    elif isinstance(a, np.ndarray):
-        np.testing.assert_allclose(a, b, atol=ATOL, rtol=RTOL)
+def check(a, b, path="root", failures=None):
+    """Compare outside the legacy named-tensor torch.max monkey patch.
+    Record the actual magnitude and path of every mismatch; never relax the gate.
+    """
+    own = failures is None
+    if own:
+        failures = []
+    def bad(reason, **kw):
+        failures.append(dict(path=path, reason=reason, **kw))
+    if isinstance(a, (torch.Tensor, np.ndarray)):
+        if isinstance(a, torch.Tensor):
+            if not isinstance(b, torch.Tensor):
+                bad("type")
+            else:
+                a = a.rename(None).detach().cpu().numpy()
+                b = b.rename(None).detach().cpu().numpy()
+        if isinstance(a, np.ndarray):
+            if not isinstance(b, np.ndarray) or a.shape != b.shape or a.dtype != b.dtype:
+                bad("shape_or_dtype", actual=str((a.shape,a.dtype)), expected=str((getattr(b,"shape",None),getattr(b,"dtype",None))))
+            elif np.issubdtype(a.dtype, np.inexact):
+                with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
+                    good = np.isclose(a,b,rtol=RTOL,atol=ATOL,equal_nan=False)
+                    if not np.all(good):
+                        af=a.astype(np.float64); bf=b.astype(np.float64)
+                        finite=np.isfinite(af)&np.isfinite(bf)
+                        delta=np.abs(af[finite]-bf[finite])
+                        rel=delta/np.maximum(np.abs(bf[finite]),np.finfo(np.float64).tiny)
+                        bad("numeric", count=int(np.count_nonzero(~good)), total=int(a.size),
+                            max_abs=float(delta.max()) if delta.size else None,
+                            max_rel=float(rel.max()) if rel.size else None,
+                            nonfinite_mismatch=int(np.count_nonzero(~good & ~finite)),
+                            near_zero_bad=int(np.count_nonzero(~good & finite & (np.abs(bf)<ATOL))))
+            elif not np.array_equal(a,b):
+                bad("discrete", count=int(np.count_nonzero(a!=b)), total=int(a.size))
     elif isinstance(a, dict):
-        assert a.keys() == b.keys()
-        for k in a: check(a[k], b[k])
-    elif isinstance(a, (list, tuple)):
-        assert len(a) == len(b)
-        for x, y in zip(a, b): check(x, y)
-    else:
-        assert a == b, (a, b)
+        if not isinstance(b,dict) or a.keys()!=b.keys():
+            bad("keys")
+        else:
+            for k in a: check(a[k],b[k],path+"."+str(k),failures)
+    elif isinstance(a,(list,tuple)):
+        if not isinstance(b,(list,tuple)) or len(a)!=len(b):
+            bad("sequence")
+        else:
+            for i,(x,y) in enumerate(zip(a,b)): check(x,y,path+"."+str(i),failures)
+    elif a != b:
+        bad("value",actual=str(a)[:200],expected=str(b)[:200])
+    if own and failures:
+        print("PILOT_NUMERIC_MISMATCH",json.dumps(failures,sort_keys=True),flush=True)
+        raise AssertionError("Numerical equivalence failed: "+path)
+    return failures
+
+def comparison_selftest():
+    a=torch.tensor([0.,float("-inf"),1.])
+    check(a,a.clone(),"selftest.identical")
+    failures=[]
+    check(a,torch.tensor([.01,float("-inf"),1.]),"selftest.different",failures)
+    assert len(failures)==1 and failures[0]["count"]==1
+    failures=[]
+    check(a,torch.tensor([0.,float("inf"),1.]),"selftest.infinity",failures)
+    assert len(failures)==1 and failures[0]["nonfinite_mismatch"]==1
+    print("PILOT_COMPARATOR_SELFTEST_PASS",flush=True)
 
 def model_for(meta, out):
     out.mkdir(parents=True, exist_ok=True)
@@ -269,7 +322,7 @@ def objective(root,count):
     penalty=torch.cat([p[2] for p in parts]).sum().requires_grad_()
     reference=load(root/"reference.pt")
     assert torch.equal(torch.isfinite(logs),torch.isfinite(reference["logs"]))
-    check(logs,reference["logs"]);check(penalty,reference["penalty"])
+    check(logs,reference["logs"],"scores");check(penalty,reference["penalty"],"penalty")
     flow=torch.from_numpy(b["state"]["flow"]).to(logs)
     loss,nll,reg=flow_objective(logs,flow,penalty)
     grad,pg=torch.autograd.grad(loss,(logs,penalty))
@@ -293,30 +346,55 @@ def finalize(root,count,out):
                 if p.grad is None: p.grad=g.clone()
                 else: p.grad.add_(g)
     torch.nn.utils.clip_grad_norm_(t.model.parameters(),5.,error_if_nonfinite=True)
-    for p,g in zip(t.model.parameters(),ref["clipped"]):
+    gradient_failures=[]
+    for (name,p),g in zip(t.model.named_parameters(),ref["clipped"]):
         if g is None: assert p.grad is None
-        else: check(p.grad,g)
+        else: check(p.grad,g,"clipped_gradient."+name,gradient_failures)
+    # Same-coordinator Adam control: isolate cross-host optimizer arithmetic
+    # from sensitivity to distributed gradients. Never substitute these serial
+    # gradients for the actual distributed update.
+    import copy
+    control_model=copy.deepcopy(t.model)
+    control_optimizer=torch.optim.Adam(control_model.parameters(),lr=SCHEDULE.learning_rate)
+    control_optimizer.load_state_dict(copy.deepcopy(b["state"]["optimizer"]))
+    for param,g in zip(control_model.parameters(),ref["clipped"]):
+        param.grad=None if g is None else g.clone()
+    control_optimizer.step()
+    control_failures=[]
+    check(control_model.state_dict(),ref["state"]["model"],"control.model",control_failures)
+    check(control_optimizer.state_dict(),ref["state"]["optimizer"],"control.optimizer",control_failures)
     t.optimizer.step()
+    local_failures=[]
+    check(t.model.state_dict(),control_model.state_dict(),"distributed_vs_local_adam.model",local_failures)
+    check(t.optimizer.state_dict(),control_optimizer.state_dict(),"distributed_vs_local_adam.optimizer",local_failures)
     t.updates=1
     t.epochs_done=1
     torch.set_rng_state(b["rng"][-1])
-    check(t.state_dict(),ref["state"])
+    state_failures=[]
+    check(t.state_dict(),ref["state"],"distributed_vs_serial",state_failures)
     out.mkdir(parents=True,exist_ok=True)
-    save(dict(meta=b["meta"],trainer=t.state_dict(),previous_sha=digest,step=1),out/"checkpoint.pt")
     started=json.loads((root/"start.json").read_text())["start"]
     wall=time.time()-started+b["plan_seconds"]
     reduce=time.perf_counter()-start
     compute=b["plan_seconds"]+max(v["score_seconds"])+v["aggregate_seconds"]+max(times)+reduce
-    report=dict(verified_updates=1,train=735,dev=92,reach=92,workers=count,atol=ATOL,rtol=RTOL,
+    failures=gradient_failures+control_failures+local_failures+state_failures
+    report=dict(verified_updates=0 if failures else 1,train=735,dev=92,reach=92,workers=count,atol=ATOL,rtol=RTOL,
       serial_seconds=ref["seconds"],serial_score_seconds=ref["score_seconds"],serial_rss_mib=ref["rss"],
       distributed_wall_seconds=wall,distributed_compute_lower_bound_seconds=compute,
       distributed_overhead_seconds=wall-compute,distributed_worker_max_rss_mib=max(v["score_rss"]+mem),
       speedup_wall=ref["seconds"]/wall,score_workers_seconds=v["score_seconds"],backward_workers_seconds=times,
-      hypothetical_3000_hours=3000*wall/3600,checkpoint_sha256=sha(out/"checkpoint.pt"),
+      hypothetical_3000_hours=3000*wall/3600,checkpoint_sha256=None,
+      gradient_failures=gradient_failures,control_failures=control_failures,
+      local_adam_failures=local_failures,state_failures=state_failures,
+      mkldnn_enabled=torch.backends.mkldnn.enabled,deterministic=torch.are_deterministic_algorithms_enabled(),
       rng_protocol=b["rng_protocol"],
       scope="one M update against a single-runner reference with portable dropout; original native RNG trajectory, historical trainer/solver integration and full E/M resume not yet validated")
+    if not failures:
+        save(dict(meta=b["meta"],trainer=t.state_dict(),previous_sha=digest,step=1),out/"checkpoint.pt")
+        report["checkpoint_sha256"]=sha(out/"checkpoint.pt")
     (out/"report.json").write_text(json.dumps(report,indent=2)+"\n")
-    print("PILOT_EQUIVALENCE_PASS",json.dumps(report),flush=True)
+    print("PILOT_EQUIVALENCE_FAIL" if failures else "PILOT_EQUIVALENCE_PASS",json.dumps(report),flush=True)
+    assert not failures,"Numerical gate failed; report contains exact discrepancies"
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
@@ -328,6 +406,7 @@ if __name__=="__main__":
     p.add_argument("--rank",type=int,default=0)
     a=p.parse_args()
     a.root.mkdir(parents=True,exist_ok=True)
+    comparison_selftest()
     if a.phase=="initial": initial(a.source,a.root)
     elif a.phase in ("score","backward"): worker(a.phase,a.root,a.out,a.count,a.rank)
     elif a.phase=="objective": objective(a.root,a.count)
