@@ -258,8 +258,8 @@ def initial(source, root):
 def identity_gate(b, root):
     assert b["step"]==0
     assert b["rng_protocol"]=="portable-inverted-bernoulli-v1"
-    assert b["run_id"]==os.environ.get("GITHUB_RUN_ID","local")
-    assert b["attempt"]==os.environ.get("GITHUB_RUN_ATTEMPT","1")
+    assert b["run_id"]==os.environ.get("PILOT_REPLAY_RUN",os.environ.get("GITHUB_RUN_ID","local"))
+    assert b["attempt"]==os.environ.get("PILOT_REPLAY_ATTEMPT",os.environ.get("GITHUB_RUN_ATTEMPT","1"))
     return sha(root/"init.pt")
 
 def bounds(count, rank, total):
@@ -353,10 +353,11 @@ def finalize(root,count,out):
     # Same-coordinator Adam control: isolate cross-host optimizer arithmetic
     # from sensitivity to distributed gradients. Never substitute these serial
     # gradients for the actual distributed update.
-    import copy
-    control_model=copy.deepcopy(t.model)
-    control_optimizer=torch.optim.Adam(control_model.parameters(),lr=SCHEDULE.learning_rate)
-    control_optimizer.load_state_dict(copy.deepcopy(b["state"]["optimizer"]))
+    # Named tensors cannot be deep-copied. Rebuild an independent trainer,
+    # restoring a separately deserialized copy of the original pre-update state.
+    control,*_=model_for(b["meta"],out/"control_runtime")
+    control.load_state_dict(load(root/"init.pt")["state"])
+    control_model,control_optimizer=control.model,control.optimizer
     for param,g in zip(control_model.parameters(),ref["clipped"]):
         param.grad=None if g is None else g.clone()
     control_optimizer.step()
@@ -374,16 +375,18 @@ def finalize(root,count,out):
     check(t.state_dict(),ref["state"],"distributed_vs_serial",state_failures)
     out.mkdir(parents=True,exist_ok=True)
     started=json.loads((root/"start.json").read_text())["start"]
-    wall=time.time()-started+b["plan_seconds"]
+    replay=bool(os.environ.get("PILOT_REPLAY_RUN"))
+    wall=None if replay else time.time()-started+b["plan_seconds"]
     reduce=time.perf_counter()-start
     compute=b["plan_seconds"]+max(v["score_seconds"])+v["aggregate_seconds"]+max(times)+reduce
     failures=gradient_failures+control_failures+local_failures+state_failures
     report=dict(verified_updates=0 if failures else 1,train=735,dev=92,reach=92,workers=count,atol=ATOL,rtol=RTOL,
       serial_seconds=ref["seconds"],serial_score_seconds=ref["score_seconds"],serial_rss_mib=ref["rss"],
       distributed_wall_seconds=wall,distributed_compute_lower_bound_seconds=compute,
-      distributed_overhead_seconds=wall-compute,distributed_worker_max_rss_mib=max(v["score_rss"]+mem),
-      speedup_wall=ref["seconds"]/wall,score_workers_seconds=v["score_seconds"],backward_workers_seconds=times,
-      hypothetical_3000_hours=3000*wall/3600,checkpoint_sha256=None,
+      distributed_overhead_seconds=None if replay else wall-compute,distributed_worker_max_rss_mib=max(v["score_rss"]+mem),
+      speedup_wall=None if replay else ref["seconds"]/wall,score_workers_seconds=v["score_seconds"],backward_workers_seconds=times,
+      hypothetical_3000_hours=None if replay else 3000*wall/3600,checkpoint_sha256=None,
+      replay_only=replay,source_run=b["run_id"],source_attempt=b["attempt"],
       gradient_failures=gradient_failures,control_failures=control_failures,
       local_adam_failures=local_failures,state_failures=state_failures,
       mkldnn_enabled=torch.backends.mkldnn.enabled,deterministic=torch.are_deterministic_algorithms_enabled(),
