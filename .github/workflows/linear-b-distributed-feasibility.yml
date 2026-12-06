@@ -1,4 +1,4 @@
-name: Linear B distributed full corpus - one update gate
+name: Linear B distributed full corpus - portable RNG one update gate
 on:
   push:
     branches: ['research/linear-b-distributed-feasibility']
@@ -46,7 +46,7 @@ jobs:
           bash environment/distributed_linear_b/run.sh initial --source "$RUNNER_TEMP/source.cog"
       - uses: actions/upload-artifact@v4
         with:
-          name: initial
+          name: initial-attempt-${{ github.run_attempt }}
           path: |
             exchange/init.pt
             exchange/reference.pt
@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     strategy:
-      fail-fast: true
+      fail-fast: false
       max-parallel: 20
       matrix:
         rank: ${{ fromJSON(needs.reference.outputs.matrix) }}
@@ -66,7 +66,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: initial
+          name: initial-attempt-${{ github.run_attempt }}
           path: exchange
       - uses: ./.github/actions/linear-b-distributed-runtime
       - name: Score assigned original blocks at the common checkpoint
@@ -85,7 +85,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: initial
+          name: initial-attempt-${{ github.run_attempt }}
           path: exchange
       - uses: actions/download-artifact@v4
         with:
@@ -96,7 +96,7 @@ jobs:
         run: bash environment/distributed_linear_b/run.sh objective --count ${{ needs.reference.outputs.count }}
       - uses: actions/upload-artifact@v4
         with:
-          name: objective
+          name: objective-attempt-${{ github.run_attempt }}
           path: exchange/objective.pt
           if-no-files-found: error
           retention-days: 3
@@ -105,7 +105,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     strategy:
-      fail-fast: true
+      fail-fast: false
       max-parallel: 20
       matrix:
         rank: ${{ fromJSON(needs.reference.outputs.matrix) }}
@@ -113,11 +113,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: initial
+          name: initial-attempt-${{ github.run_attempt }}
           path: exchange
       - uses: actions/download-artifact@v4
         with:
-          name: objective
+          name: objective-attempt-${{ github.run_attempt }}
           path: exchange
       - uses: ./.github/actions/linear-b-distributed-runtime
       - name: Replay exact alignment blocks and return gradients without optimizer step
@@ -136,11 +136,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: initial
+          name: initial-attempt-${{ github.run_attempt }}
           path: exchange
       - uses: actions/download-artifact@v4
         with:
-          name: objective
+          name: objective-attempt-${{ github.run_attempt }}
           path: exchange
       - uses: actions/download-artifact@v4
         with:
