@@ -54,7 +54,7 @@ jobs:
           name: backward-3
           path: exchange/backward-3
       - uses: ./.github/actions/linear-b-distributed-runtime
-      - name: Replay the one-update numerical gate using source attempt 1
+      - name: Replay the one-update numerical gate with isolated Adam control
         run: bash environment/distributed_linear_b/run.sh finalize --count 4
       - name: Publish numerical report when available
         if: always() && !cancelled()
