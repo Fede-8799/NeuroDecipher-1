@@ -8,6 +8,8 @@ import json
 import os
 import random
 import resource
+import subprocess
+import sys
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -331,6 +333,22 @@ def objective(root,count):
               loss=float(loss),nll=float(nll),reg=float(reg),score_seconds=times,
               score_rss=mem,aggregate_seconds=time.perf_counter()-start),root/"objective.pt")
 
+def serial_adam_control(root,out):
+    b=load(root/"init.pt")
+    digest=identity_gate(b,root)
+    ref=load(root/"reference.pt")
+    assert ref["init_sha"]==digest
+    t,*_=model_for(b["meta"],out/"control_runtime")
+    t.load_state_dict(b["state"])
+    params=list(t.model.parameters())
+    assert len(params)==len(ref["clipped"])
+    for param,g in zip(params,ref["clipped"]):
+        param.grad=None if g is None else g.clone()
+    t.optimizer.step()
+    save(dict(init_sha=digest,model=t.model.state_dict(),
+              optimizer=t.optimizer.state_dict()),out/"control.pt")
+    print("PILOT_ISOLATED_ADAM_CONTROL_COMPLETE",flush=True)
+
 def finalize(root,count,out):
     b,parts,times,mem,digest=collect(root,"backward",count)
     v=load(root/"objective.pt")
@@ -353,21 +371,19 @@ def finalize(root,count,out):
     # Same-coordinator Adam control: isolate cross-host optimizer arithmetic
     # from sensitivity to distributed gradients. Never substitute these serial
     # gradients for the actual distributed update.
-    # Named tensors cannot be deep-copied. Rebuild an independent trainer,
-    # restoring a separately deserialized copy of the original pre-update state.
-    control,*_=model_for(b["meta"],out/"control_runtime")
-    control.load_state_dict(load(root/"init.pt")["state"])
-    control_model,control_optimizer=control.model,control.optimizer
-    for param,g in zip(control_model.parameters(),ref["clipped"]):
-        param.grad=None if g is None else g.clone()
-    control_optimizer.step()
+    # The legacy model factory registers global arguments, so construct
+    # the independent serial-gradient control in a fresh Python process.
+    subprocess.run([sys.executable,str(Path(__file__).resolve()),"control",
+                    "--root",str(root.resolve()),"--out",str(out.resolve())],check=True)
+    control=load(out/"control.pt")
+    assert control["init_sha"]==digest
     control_failures=[]
-    check(control_model.state_dict(),ref["state"]["model"],"control.model",control_failures)
-    check(control_optimizer.state_dict(),ref["state"]["optimizer"],"control.optimizer",control_failures)
+    check(control["model"],ref["state"]["model"],"control.model",control_failures)
+    check(control["optimizer"],ref["state"]["optimizer"],"control.optimizer",control_failures)
     t.optimizer.step()
     local_failures=[]
-    check(t.model.state_dict(),control_model.state_dict(),"distributed_vs_local_adam.model",local_failures)
-    check(t.optimizer.state_dict(),control_optimizer.state_dict(),"distributed_vs_local_adam.optimizer",local_failures)
+    check(t.model.state_dict(),control["model"],"distributed_vs_local_adam.model",local_failures)
+    check(t.optimizer.state_dict(),control["optimizer"],"distributed_vs_local_adam.optimizer",local_failures)
     t.updates=1
     t.epochs_done=1
     torch.set_rng_state(b["rng"][-1])
@@ -401,7 +417,7 @@ def finalize(root,count,out):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("phase",choices=("initial","score","objective","backward","finalize"))
+    p.add_argument("phase",choices=("initial","score","objective","backward","control","finalize"))
     p.add_argument("--root",type=Path,default=Path("exchange"))
     p.add_argument("--out",type=Path,default=Path("result"))
     p.add_argument("--source",type=Path)
@@ -413,4 +429,5 @@ if __name__=="__main__":
     if a.phase=="initial": initial(a.source,a.root)
     elif a.phase in ("score","backward"): worker(a.phase,a.root,a.out,a.count,a.rank)
     elif a.phase=="objective": objective(a.root,a.count)
+    elif a.phase=="control": serial_adam_control(a.root,a.out)
     else: finalize(a.root,a.count,a.out)
