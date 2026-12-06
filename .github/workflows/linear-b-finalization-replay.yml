@@ -1,0 +1,74 @@
+name: Linear B distributed finalization replay
+on:
+  push:
+    branches: ['research/linear-b-finalization-replay']
+    paths: ['.github/workflows/linear-b-finalization-replay.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      PILOT_REPLAY_RUN: '47682376528'
+      PILOT_REPLAY_ATTEMPT: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47682376528'
+          name: initial-attempt-1
+          path: exchange
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47682376528'
+          name: objective-attempt-1
+          path: exchange
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47682376528'
+          name: backward-0
+          path: exchange/backward-0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47682376528'
+          name: backward-1
+          path: exchange/backward-1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47682376528'
+          name: backward-2
+          path: exchange/backward-2
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47682376528'
+          name: backward-3
+          path: exchange/backward-3
+      - uses: ./.github/actions/linear-b-distributed-runtime
+      - name: Replay the one-update numerical gate using source attempt 1
+        run: bash environment/distributed_linear_b/run.sh finalize --count 4
+      - name: Publish numerical report when available
+        if: always() && !cancelled()
+        run: |
+          if test -f result/report.json; then
+            echo 'Replay only: not an end-to-end timing measurement.' >> "$GITHUB_STEP_SUMMARY"
+            cat result/report.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: linear-b-finalization-replay-result
+          path: |
+            result/report.json
+            result/checkpoint.pt
+          if-no-files-found: warn
+          retention-days: 7
