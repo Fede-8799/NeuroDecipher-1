@@ -1,0 +1,161 @@
+name: Linear B distributed full corpus - one update gate
+on:
+  push:
+    branches: ['research/linear-b-distributed-feasibility']
+    paths: ['.github/workflows/linear-b-distributed-feasibility.yml']
+  workflow_dispatch:
+    inputs:
+      workers:
+        description: Workers per phase (1 to 20)
+        type: number
+        default: 4
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: linear-b-distributed-feasibility
+  cancel-in-progress: false
+jobs:
+  reference:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      count: ${{ steps.matrix.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: matrix
+        env:
+          COUNT: ${{ inputs.workers || 4 }}
+        run: |
+          python3 - <<'PY'
+          import os,json
+          n=int(os.environ["COUNT"])
+          assert 1<=n<=20
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("matrix="+json.dumps(list(range(n)))+"\ncount="+str(n)+"\n")
+          PY
+      - name: Authenticate historical engine archive
+        run: |
+          echo '8f22740c2a6f29637b276bd3c337fa24d23eff2a005067921d0f5c75ce566c89  NeuroDecipher_Work_Fase_Ibis.zip' | sha256sum -c -
+          unzip -l NeuroDecipher_Work_Fase_Ibis.zip | grep 'nd/train/trainer.py'
+      - uses: ./.github/actions/linear-b-distributed-runtime
+      - name: Full single-runner reference and coverage gate
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          bash environment/distributed_linear_b/run.sh initial --source "$RUNNER_TEMP/source.cog"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: initial
+          path: |
+            exchange/init.pt
+            exchange/reference.pt
+            exchange/start.json
+          if-no-files-found: error
+          retention-days: 3
+  score:
+    needs: reference
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      max-parallel: 20
+      matrix:
+        rank: ${{ fromJSON(needs.reference.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: initial
+          path: exchange
+      - uses: ./.github/actions/linear-b-distributed-runtime
+      - name: Score assigned original blocks at the common checkpoint
+        run: bash environment/distributed_linear_b/run.sh score --count ${{ needs.reference.outputs.count }} --rank ${{ matrix.rank }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: score-${{ matrix.rank }}
+          path: result/part.pt
+          if-no-files-found: error
+          retention-days: 3
+  objective:
+    needs: [reference, score]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: initial
+          path: exchange
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: score-*
+          path: exchange
+      - uses: ./.github/actions/linear-b-distributed-runtime
+      - name: Merge ordered scores, verify baseline and differentiate one global objective
+        run: bash environment/distributed_linear_b/run.sh objective --count ${{ needs.reference.outputs.count }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: objective
+          path: exchange/objective.pt
+          if-no-files-found: error
+          retention-days: 3
+  backward:
+    needs: [reference, objective]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      max-parallel: 20
+      matrix:
+        rank: ${{ fromJSON(needs.reference.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: initial
+          path: exchange
+      - uses: actions/download-artifact@v4
+        with:
+          name: objective
+          path: exchange
+      - uses: ./.github/actions/linear-b-distributed-runtime
+      - name: Replay exact alignment blocks and return gradients without optimizer step
+        run: bash environment/distributed_linear_b/run.sh backward --count ${{ needs.reference.outputs.count }} --rank ${{ matrix.rank }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backward-${{ matrix.rank }}
+          path: result/part.pt
+          if-no-files-found: error
+          retention-days: 3
+  finalize:
+    needs: [reference, backward]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: initial
+          path: exchange
+      - uses: actions/download-artifact@v4
+        with:
+          name: objective
+          path: exchange
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: backward-*
+          path: exchange
+      - uses: ./.github/actions/linear-b-distributed-runtime
+      - name: Reduce gradients in original order and apply exactly one Adam update
+        run: |
+          bash environment/distributed_linear_b/run.sh finalize --count ${{ needs.reference.outputs.count }}
+          cat result/report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilot-result
+          path: |
+            result/report.json
+            result/checkpoint.pt
+          if-no-files-found: error
+          retention-days: 7
