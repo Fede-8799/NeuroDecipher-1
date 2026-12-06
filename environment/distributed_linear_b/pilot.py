@@ -1,0 +1,272 @@
+"""Bounded synchronous full-corpus Linear B pilot, using the pinned decoder.
+Only the coordinator owns Adam and the flow. All workers are stateless VJP/score workers.
+The historical nd trainer is not yet replaced; this is the decoder/transport feasibility gate.
+"""
+import argparse
+import hashlib
+import json
+import os
+import random
+import resource
+import time
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import numpy as np
+import torch
+from mit2019.run import build_model
+from mit2019.training import FlowTraining, Schedule
+from mit2019.objective import flow_objective
+from mit2019.flow import solve_global_flow
+from syllabic_gap_sweep import install
+from benchmark_inputs import safe_inputs, canonical_hash
+from frozen_flow.protocol import TRAIN, VOCAB, DEV
+
+SEED = 74824
+SCHEDULE = Schedule(300, 10, 735, 74, 2, 0, 8, .005, "lag2")
+ATOL, RTOL = 1e-6, 1e-5
+
+def rss():
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+def save(x, p):
+    p = Path(p)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    t = p.with_suffix(".tmp")
+    torch.save(x, t)
+    t.replace(p)
+
+def load(p):
+    return torch.load(p, map_location="cpu")
+
+def tensor(x):
+    return x.rename(None).detach().clone()
+
+def check(a, b):
+    if isinstance(a, torch.Tensor):
+        torch.testing.assert_close(a.rename(None), b.rename(None), atol=ATOL, rtol=RTOL, equal_nan=False)
+    elif isinstance(a, np.ndarray):
+        np.testing.assert_allclose(a, b, atol=ATOL, rtol=RTOL)
+    elif isinstance(a, dict):
+        assert a.keys() == b.keys()
+        for k in a: check(a[k], b[k])
+    elif isinstance(a, (list, tuple)):
+        assert len(a) == len(b)
+        for x, y in zip(a, b): check(x, y)
+    else:
+        assert a == b, (a, b)
+
+def model_for(meta, out):
+    out.mkdir(parents=True, exist_ok=True)
+    install(.5)
+    args = SimpleNamespace(out=out, seed=SEED, band=20, threads=4,
+                           edit_penalty=3.5, norm_ratio=.2)
+    m, g, n, identity, charset = build_model(args, meta["train"] + meta["dev"], meta["candidates"])
+    assert len(meta["train"]) == 735 and len(meta["dev"]) == 92
+    assert not set(meta["train"]) & set(meta["dev"])
+    assert set(meta["candidates"]) == {x for group in identity["greek_aliases"] for x in group}
+    assert len(identity["ipa_forms"]) >= 735
+    if "identity" in meta:
+        assert identity == meta["identity"] and charset == meta["charset"]
+    t = FlowTraining(m, g[:735], n[:735], identity["ipa_forms"], SCHEDULE, SEED)
+    return t, g[735:], n[735:], identity, charset
+
+def chunks(t):
+    return list(zip(t.glyph_ids.split(8), t.lengths.split(8)))
+
+def initial(source, root):
+    labels, original = safe_inputs(source)
+    train, dev = sorted(labels["train"]), sorted(labels["dev"])
+    assert (canonical_hash(train), canonical_hash(original), canonical_hash(dev)) == (TRAIN, VOCAB, DEV)
+    train_gold = {y for w in train for y in labels["train"][w]}
+    dev_gold = {y for w in dev for y in labels["dev"][w]}
+    assert len(dev_gold) == 132
+    meta = dict(train=train, dev=dev, candidates=sorted(train_gold | dev_gold),
+                protocol="covered-full-native-lag2", source_sha=sha(source),
+                original_vocab_sha=VOCAB, train_sha=TRAIN, dev_sha=DEV)
+    t, dg, dl, identity, charset = model_for(meta, root/"runtime")
+    meta.update(identity=identity, charset=charset)
+    m=t.model
+    state = torch.get_rng_state().clone()
+    m.eval()
+    with torch.no_grad():
+        raw=torch.cat([m.score_words(x,n,"lag2").log_probs.rename(None) for x,n in zip(dg.split(8),dl.split(8))]).numpy()
+    valid=np.isfinite(raw)
+    cols=[{i for i, group in enumerate(identity["greek_aliases"]) if set(group)&set(labels["dev"][w])} for w in dev]
+    assert all(cols) and all(any(valid[i,j] for j in c) for i,c in enumerate(cols))
+    oracle=np.full(raw.shape,np.inf)
+    for i,c in enumerate(cols):
+        for j in c:
+            if valid[i,j]: oracle[i,j]=0
+    f,_=solve_global_flow(oracle,92,random.Random(SEED))
+    assert f.sum()==92
+    torch.set_rng_state(state)
+    m.train()
+    # Only _get_repr draws dropout in the pinned scorer. Advance precisely that
+    # operation once per original block, and check against the full reference.
+    plan_started=time.perf_counter()
+    states=[]
+    with torch.no_grad():
+        for _ in chunks(t):
+            states.append(torch.get_rng_state().clone())
+            m._get_repr(SimpleNamespace(known_vocab=m.vocab))
+    states.append(torch.get_rng_state().clone())
+    plan_seconds=time.perf_counter()-plan_started
+    torch.set_rng_state(state)
+    bundle=dict(meta=meta, state=t.state_dict(), rng=states, plan_seconds=plan_seconds,
+                reach=92, oracle=92, run_id=os.environ.get("GITHUB_RUN_ID","local"),
+                attempt=os.environ.get("GITHUB_RUN_ATTEMPT","1"), step=0)
+    save(bundle,root/"init.pt")
+    captured={}
+    original_score=t._score
+    def traced():
+        start=time.perf_counter()
+        logs,penalty=original_score()
+        captured.update(logs=tensor(logs),penalty=tensor(penalty),score_seconds=time.perf_counter()-start)
+        assert torch.equal(torch.get_rng_state(),states[-1]), "RNG plan diverged from full scorer"
+        return logs,penalty
+    t._score=traced
+    start=time.perf_counter()
+    t._update()
+    seconds=time.perf_counter()-start
+    assert t.updates==1 and torch.equal(torch.get_rng_state(),states[-1])
+    assert not t.pending_batches
+    # Match the original trainer checkpoint, including Adam, RNG and flow.
+    save(dict(state=t.state_dict(),clipped=[tensor(p.grad) if p.grad is not None else None for p in m.parameters()],
+              init_sha=sha(root/"init.pt"),seconds=seconds,rss=rss(),**captured),root/"reference.pt")
+    (root/"start.json").write_text(json.dumps(dict(start=time.time(),plan_seconds=plan_seconds)))
+    print("PILOT_REFERENCE",json.dumps(dict(train=735,dev=92,reachable=92,candidates=len(meta["candidates"]),
+          ipa=len(identity["ipa_forms"]),blocks=len(states)-1,seconds=seconds,score_seconds=captured["score_seconds"],
+          plan_seconds=plan_seconds,rss_mib=rss())),flush=True)
+
+def identity_gate(b, root):
+    assert b["step"]==0
+    assert b["run_id"]==os.environ.get("GITHUB_RUN_ID","local")
+    assert b["attempt"]==os.environ.get("GITHUB_RUN_ATTEMPT","1")
+    return sha(root/"init.pt")
+
+def bounds(count, rank, total):
+    assert 1 <= count <= 20 and 0 <= rank < count
+    return range(total*rank//count,total*(rank+1)//count)
+
+def worker(mode, root, out, count, rank):
+    b=load(root/"init.pt")
+    digest=identity_gate(b,root)
+    t,*_=model_for(b["meta"],out/"runtime")
+    t.load_state_dict(b["state"])
+    t.model.train()
+    blocks=chunks(t)
+    idx=list(bounds(count,rank,len(blocks)))
+    assert idx
+    if mode=="backward":
+        v=load(root/"objective.pt")
+        assert v["init_sha"]==digest and v["count"]==count and v["step"]==0
+    started=time.perf_counter()
+    payload=[]
+    for i in idx:
+        x,n=blocks[i]
+        torch.set_rng_state(b["rng"][i])
+        if mode=="score":
+            with torch.no_grad():
+                r=t.model.score_words(x,n,"lag2")
+            payload.append((i,tensor(r.log_probs),tensor(r.source_penalties)))
+        else:
+            t.optimizer.zero_grad(set_to_none=True)
+            r=t.model.score_words(x,n,"lag2")
+            torch.autograd.backward((r.log_probs,r.source_penalties.sum()),
+                                   (v["gradient"][8*i:8*i+len(n)],v["penalty_gradient"]))
+            payload.append((i,[tensor(p.grad) if p.grad is not None else None for p in t.model.parameters()]))
+        assert torch.equal(torch.get_rng_state(),b["rng"][i+1]), ("RNG",i)
+    save(dict(step=0,init_sha=digest,count=count,rank=rank,mode=mode,items=payload,
+              seconds=time.perf_counter()-started,rss=rss()),out/"part.pt")
+    print("PILOT_PART",mode,rank,count,len(idx),time.perf_counter()-started,rss(),flush=True)
+
+def collect(root, mode, count):
+    b=load(root/"init.pt")
+    digest=identity_gate(b,root)
+    entries=[]
+    times=[]
+    memories=[]
+    for rank in range(count):
+        p=load(root/f"{mode}-{rank}"/"part.pt")
+        assert (p["init_sha"],p["step"],p["mode"],p["count"],p["rank"])==(digest,0,mode,count,rank)
+        assert [x[0] for x in p["items"]]==list(bounds(count,rank,len(b["rng"])-1))
+        entries.extend(p["items"])
+        times.append(p["seconds"])
+        memories.append(p["rss"])
+    assert [e[0] for e in entries]==list(range(len(b["rng"])-1))
+    return b,entries,times,memories,digest
+
+def objective(root,count):
+    b,parts,times,mem,digest=collect(root,"score",count)
+    start=time.perf_counter()
+    logs=torch.cat([p[1] for p in parts]).requires_grad_()
+    penalty=torch.cat([p[2] for p in parts]).sum().requires_grad_()
+    reference=load(root/"reference.pt")
+    assert torch.equal(torch.isfinite(logs),torch.isfinite(reference["logs"]))
+    check(logs,reference["logs"]);check(penalty,reference["penalty"])
+    flow=torch.from_numpy(b["state"]["flow"]).to(logs)
+    loss,nll,reg=flow_objective(logs,flow,penalty)
+    grad,pg=torch.autograd.grad(loss,(logs,penalty))
+    assert torch.isfinite(grad).all() and torch.isfinite(pg).all()
+    save(dict(step=0,count=count,init_sha=digest,gradient=grad,penalty_gradient=pg,
+              loss=float(loss),nll=float(nll),reg=float(reg),score_seconds=times,
+              score_rss=mem,aggregate_seconds=time.perf_counter()-start),root/"objective.pt")
+
+def finalize(root,count,out):
+    b,parts,times,mem,digest=collect(root,"backward",count)
+    v=load(root/"objective.pt")
+    ref=load(root/"reference.pt")
+    assert v["init_sha"]==digest and ref["init_sha"]==digest and v["count"]==count
+    t,*_=model_for(b["meta"],out/"runtime")
+    t.load_state_dict(b["state"])
+    start=time.perf_counter()
+    t.optimizer.zero_grad(set_to_none=True)
+    for _,grads in parts:
+        for p,g in zip(t.model.parameters(),grads):
+            if g is not None:
+                if p.grad is None: p.grad=g.clone()
+                else: p.grad.add_(g)
+    torch.nn.utils.clip_grad_norm_(t.model.parameters(),5.,error_if_nonfinite=True)
+    for p,g in zip(t.model.parameters(),ref["clipped"]):
+        if g is None: assert p.grad is None
+        else: check(p.grad,g)
+    t.optimizer.step()
+    t.updates=1
+    t.epochs_done=1
+    torch.set_rng_state(b["rng"][-1])
+    check(t.state_dict(),ref["state"])
+    out.mkdir(parents=True,exist_ok=True)
+    save(dict(meta=b["meta"],trainer=t.state_dict(),previous_sha=digest,step=1),out/"checkpoint.pt")
+    started=json.loads((root/"start.json").read_text())["start"]
+    wall=time.time()-started+b["plan_seconds"]
+    reduce=time.perf_counter()-start
+    compute=b["plan_seconds"]+max(v["score_seconds"])+v["aggregate_seconds"]+max(times)+reduce
+    report=dict(verified_updates=1,train=735,dev=92,reach=92,workers=count,atol=ATOL,rtol=RTOL,
+      serial_seconds=ref["seconds"],serial_score_seconds=ref["score_seconds"],serial_rss_mib=ref["rss"],
+      distributed_wall_seconds=wall,distributed_compute_lower_bound_seconds=compute,
+      distributed_overhead_seconds=wall-compute,distributed_worker_max_rss_mib=max(v["score_rss"]+mem),
+      speedup_wall=ref["seconds"]/wall,score_workers_seconds=v["score_seconds"],backward_workers_seconds=times,
+      hypothetical_3000_hours=3000*wall/3600,checkpoint_sha256=sha(out/"checkpoint.pt"),
+      scope="one M update; historical native trainer/solver integration and full E/M resume not yet validated")
+    (out/"report.json").write_text(json.dumps(report,indent=2)+"\n")
+    print("PILOT_EQUIVALENCE_PASS",json.dumps(report),flush=True)
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("phase",choices=("initial","score","objective","backward","finalize"))
+    p.add_argument("--root",type=Path,default=Path("exchange"))
+    p.add_argument("--out",type=Path,default=Path("result"))
+    p.add_argument("--source",type=Path)
+    p.add_argument("--count",type=int,default=4)
+    p.add_argument("--rank",type=int,default=0)
+    a=p.parse_args()
+    a.root.mkdir(parents=True,exist_ok=True)
+    if a.phase=="initial": initial(a.source,a.root)
+    elif a.phase in ("score","backward"): worker(a.phase,a.root,a.out,a.count,a.rank)
+    elif a.phase=="objective": objective(a.root,a.count)
+    else: finalize(a.root,a.count,a.out)
