@@ -13,6 +13,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+# Common CPU dispatch across heterogeneous hosted runners.
+os.environ.setdefault("ATEN_CPU_CAPABILITY", "default")
+os.environ.setdefault("MKL_CBWR", "COMPATIBLE")
+
 import numpy as np
 import torch
 from mit2019.run import build_model
@@ -26,6 +30,24 @@ from frozen_flow.protocol import TRAIN, VOCAB, DEV
 SEED = 74824
 SCHEDULE = Schedule(300, 10, 735, 74, 2, 0, 8, .005, "lag2")
 ATOL, RTOL = 1e-6, 1e-5
+
+
+class PortableDropout(torch.nn.Dropout):
+    """Same inverted Bernoulli dropout law, using explicit CPU uniform draws.
+
+    Native fused dropout can select different RNG kernels on different CPUs.
+    The distributed reference and every worker use this identical implementation.
+    """
+    def forward(self, x):
+        if not self.training or self.p == 0:
+            return x
+        if self.p == 1:
+            return x * 0
+        assert x.device.type == 'cpu' and not self.inplace
+        names = x.names
+        raw = x.rename(None)
+        mask = torch.rand(raw.shape, dtype=torch.float32, device='cpu') >= self.p
+        return (raw * mask.to(raw.dtype) / (1.0 - self.p)).rename(*names)
 
 def rss():
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
@@ -66,6 +88,8 @@ def model_for(meta, out):
     args = SimpleNamespace(out=out, seed=SEED, band=20, threads=4,
                            edit_penalty=3.5, norm_ratio=.2)
     m, g, n, identity, charset = build_model(args, meta["train"] + meta["dev"], meta["candidates"])
+    assert isinstance(m.dropout, torch.nn.Dropout)
+    m.dropout = PortableDropout(m.dropout.p, inplace=m.dropout.inplace)
     assert len(meta["train"]) == 735 and len(meta["dev"]) == 92
     assert not set(meta["train"]) & set(meta["dev"])
     assert set(meta["candidates"]) == {x for group in identity["greek_aliases"] for x in group}
@@ -106,35 +130,70 @@ def initial(source, root):
     assert f.sum()==92
     torch.set_rng_state(state)
     m.train()
-    # Only _get_repr draws dropout in the pinned scorer. Advance precisely that
-    # operation once per original block, and check against the full reference.
-    plan_started=time.perf_counter()
-    states=[]
-    with torch.no_grad():
-        for _ in chunks(t):
-            states.append(torch.get_rng_state().clone())
-            m._get_repr(SimpleNamespace(known_vocab=m.vocab))
-    states.append(torch.get_rng_state().clone())
-    plan_seconds=time.perf_counter()-plan_started
-    torch.set_rng_state(state)
-    bundle=dict(meta=meta, state=t.state_dict(), rng=states, plan_seconds=plan_seconds,
-                reach=92, oracle=92, run_id=os.environ.get("GITHUB_RUN_ID","local"),
+    # Persist the exact pre-update trainer state before any optimizer mutation.
+    bundle=dict(meta=meta, state=t.state_dict(), reach=92, oracle=92,
+                rng_protocol="portable-inverted-bernoulli-v1",
+                run_id=os.environ.get("GITHUB_RUN_ID","local"),
                 attempt=os.environ.get("GITHUB_RUN_ATTEMPT","1"), step=0)
     save(bundle,root/"init.pt")
     captured={}
+    states=[]
     original_score=t._score
+    original_words=m.score_words
+    plan_seconds=0.0
+
+    def record_words(x,n,lag):
+        nonlocal plan_seconds
+        start=time.perf_counter()
+        before=torch.get_rng_state().clone()
+        if not states: states.append(before)
+        else: assert torch.equal(before,states[-1]), "RNG between reference blocks"
+        plan_seconds+=time.perf_counter()-start
+        result=original_words(x,n,lag)
+        start=time.perf_counter()
+        states.append(torch.get_rng_state().clone())
+        plan_seconds+=time.perf_counter()-start
+        return result
+
     def traced():
         start=time.perf_counter()
-        logs,penalty=original_score()
+        m.score_words=record_words
+        try:
+            logs,penalty=original_score()
+        finally:
+            m.score_words=original_words
+        assert len(states)==len(chunks(t))+1
         captured.update(logs=tensor(logs),penalty=tensor(penalty),score_seconds=time.perf_counter()-start)
-        assert torch.equal(torch.get_rng_state(),states[-1]), "RNG plan diverged from full scorer"
         return logs,penalty
-    t._score=traced
+
+    replay_index=0
+    def verify_replay(x,n,lag):
+        nonlocal replay_index
+        assert torch.equal(torch.get_rng_state(),states[replay_index]), ("reference replay before",replay_index)
+        result=original_words(x,n,lag)
+        assert torch.equal(torch.get_rng_state(),states[replay_index+1]), ("reference replay after",replay_index)
+        replay_index+=1
+        return result
+
+    # Reference trainer performs its own score and gradient replay.
+    def traced_and_verify():
+        result=traced()
+        m.score_words=verify_replay
+        return result
+
+    t._score=traced_and_verify
     start=time.perf_counter()
-    t._update()
+    try:
+        t._update()
+    finally:
+        m.score_words=original_words
     seconds=time.perf_counter()-start
+    assert replay_index==len(chunks(t))
     assert t.updates==1 and torch.equal(torch.get_rng_state(),states[-1])
     assert not t.pending_batches
+    bundle=load(root/"init.pt")
+    bundle.update(rng=states,plan_seconds=plan_seconds)
+    save(bundle,root/"init.pt")
     # Match the original trainer checkpoint, including Adam, RNG and flow.
     save(dict(state=t.state_dict(),clipped=[tensor(p.grad) if p.grad is not None else None for p in m.parameters()],
               init_sha=sha(root/"init.pt"),seconds=seconds,rss=rss(),**captured),root/"reference.pt")
@@ -145,6 +204,7 @@ def initial(source, root):
 
 def identity_gate(b, root):
     assert b["step"]==0
+    assert b["rng_protocol"]=="portable-inverted-bernoulli-v1"
     assert b["run_id"]==os.environ.get("GITHUB_RUN_ID","local")
     assert b["attempt"]==os.environ.get("GITHUB_RUN_ATTEMPT","1")
     return sha(root/"init.pt")
@@ -180,7 +240,8 @@ def worker(mode, root, out, count, rank):
             torch.autograd.backward((r.log_probs,r.source_penalties.sum()),
                                    (v["gradient"][8*i:8*i+len(n)],v["penalty_gradient"]))
             payload.append((i,[tensor(p.grad) if p.grad is not None else None for p in t.model.parameters()]))
-        assert torch.equal(torch.get_rng_state(),b["rng"][i+1]), ("RNG",i)
+        actual=torch.get_rng_state()
+        assert torch.equal(actual,b["rng"][i+1]), ("RNG",mode,rank,i,hashlib.sha256(actual.numpy().tobytes()).hexdigest(),hashlib.sha256(b["rng"][i+1].numpy().tobytes()).hexdigest())
     save(dict(step=0,init_sha=digest,count=count,rank=rank,mode=mode,items=payload,
               seconds=time.perf_counter()-started,rss=rss()),out/"part.pt")
     print("PILOT_PART",mode,rank,count,len(idx),time.perf_counter()-started,rss(),flush=True)
@@ -252,7 +313,8 @@ def finalize(root,count,out):
       distributed_overhead_seconds=wall-compute,distributed_worker_max_rss_mib=max(v["score_rss"]+mem),
       speedup_wall=ref["seconds"]/wall,score_workers_seconds=v["score_seconds"],backward_workers_seconds=times,
       hypothetical_3000_hours=3000*wall/3600,checkpoint_sha256=sha(out/"checkpoint.pt"),
-      scope="one M update; historical native trainer/solver integration and full E/M resume not yet validated")
+      rng_protocol=b["rng_protocol"],
+      scope="one M update against a single-runner reference with portable dropout; original native RNG trajectory, historical trainer/solver integration and full E/M resume not yet validated")
     (out/"report.json").write_text(json.dumps(report,indent=2)+"\n")
     print("PILOT_EQUIVALENCE_PASS",json.dumps(report),flush=True)
 
