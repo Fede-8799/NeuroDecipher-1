@@ -1,0 +1,14 @@
+{
+  "source": "Fede-8799/DecipherUnsegmented",
+  "commit": "34203021a9d0092d3efa3b1baf3bbc47fd37fd91",
+  "files": {
+    "mit2019/native.py": "75d22bc6bc5ddb1cd52f2657e611854cf5448515",
+    "mit2019/training.py": "ceca8448b9025f23d967c7f9421dcc01cae53e0c",
+    "mit2019/flow.py": "4dae76177349ca61f1ab5c3ee12fde11fbaa4ed4",
+    "mit2019/objective.py": "d87897183093766a17b302e0321867c256f8b692",
+    "mit2019/inventory.py": "3f9c62fca051ea2258201cf2f25173cc3d69872e",
+    "mit2019/run.py": "8730669173e02e4aad3ae1c7b484bfccdf8320a5",
+    "syllabic_alignment.py": "7b7d13c44c0eb0536534ae5d035b92683aac84fc",
+    "syllabic_gap_sweep.py": "f4d1e7b3ec6732fc98e5ca7f18218f2535b00732"
+  }
+}
