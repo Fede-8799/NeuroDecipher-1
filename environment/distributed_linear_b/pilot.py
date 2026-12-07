@@ -299,7 +299,11 @@ def worker(mode, root, out, count, rank):
             payload.append((i,[tensor(p.grad) if p.grad is not None else None for p in t.model.parameters()]))
         actual=torch.get_rng_state()
         assert torch.equal(actual,b["rng"][i+1]), ("RNG",mode,rank,i,hashlib.sha256(actual.numpy().tobytes()).hexdigest(),hashlib.sha256(b["rng"][i+1].numpy().tobytes()).hexdigest())
-    save(dict(step=0,init_sha=digest,count=count,rank=rank,mode=mode,items=payload,
+    host = None
+    if os.environ.get("PILOT_MULTIHOST") == "1":
+        from host_gate import boot_id
+        host = boot_id()
+    save(dict(step=0,init_sha=digest,count=count,rank=rank,mode=mode,items=payload,host=host,
               objective_sha=objective_sha, pid=os.getpid(),
               seconds=time.perf_counter()-started,rss=rss()),out/"part.pt")
     print("PILOT_PART",mode,rank,count,len(idx),time.perf_counter()-started,rss(),flush=True)
@@ -313,12 +317,18 @@ def collect(root, mode, count):
     objective_sha = sha(root/"objective.pt") if mode == "backward" else None
     bound_replay = mode == "backward" and os.environ.get("PILOT_REQUIRE_OBJECTIVE_BINDING") == "1"
     worker_pids = set()
+    hosts = None
+    if os.environ.get("PILOT_MULTIHOST") == "1":
+        from host_gate import verify
+        hosts = verify(root, b["run_id"], b["attempt"], os.environ["GITHUB_SHA"])
     for rank in range(count):
         p=load(root/f"{mode}-{rank}"/"part.pt")
         assert (p["init_sha"],p["step"],p["mode"],p["count"],p["rank"])==(digest,0,mode,count,rank)
         if bound_replay or p.get("objective_sha") is not None:
             assert p["objective_sha"] == objective_sha, ("objective digest", rank)
-        if bound_replay:
+        if hosts is not None:
+            assert p["host"] == hosts[rank], ("runner provenance", mode, rank)
+        if bound_replay and hosts is None:
             assert p["pid"] != os.getpid() and p["pid"] not in worker_pids
             worker_pids.add(p["pid"])
         assert [x[0] for x in p["items"]]==list(bounds(count,rank,len(b["rng"])-1))
@@ -328,7 +338,7 @@ def collect(root, mode, count):
     assert [e[0] for e in entries]==list(range(len(b["rng"])-1))
     if bound_replay:
         print("PILOT_BOUND_VJP", json.dumps(dict(processes=sorted(worker_pids),
-              blocks=len(entries), objective_sha256=objective_sha)), flush=True)
+              hosts=hosts, blocks=len(entries), objective_sha256=objective_sha)), flush=True)
     return b,entries,times,memories,digest
 
 def objective(root,count):
@@ -405,7 +415,8 @@ def finalize(root,count,out):
     check(t.state_dict(),ref["state"],"distributed_vs_serial",state_failures)
     out.mkdir(parents=True,exist_ok=True)
     started=json.loads((root/"start.json").read_text())["start"]
-    replay=bool(os.environ.get("PILOT_REPLAY_RUN"))
+    multihost=os.environ.get("PILOT_MULTIHOST") == "1"
+    replay=bool(os.environ.get("PILOT_REPLAY_RUN")) or multihost
     bound_replay=os.environ.get("PILOT_REQUIRE_OBJECTIVE_BINDING") == "1"
     wall=None if replay else time.time()-started+b["plan_seconds"]
     reduce=time.perf_counter()-start
@@ -419,7 +430,7 @@ def finalize(root,count,out):
       hypothetical_3000_hours=None if replay else 3000*wall/3600,checkpoint_sha256=None,
       replay_only=replay,source_run=b["run_id"],source_attempt=b["attempt"],
       init_sha256=digest, objective_sha256=sha(root/"objective.pt"),
-      distinct_backward_processes_required=bound_replay,
+      distinct_backward_processes_required=bound_replay, multihost=multihost,
       gradient_failures=gradient_failures,control_failures=control_failures,
       local_adam_failures=local_failures,state_failures=state_failures,
       mkldnn_enabled=torch.backends.mkldnn.enabled,deterministic=torch.are_deterministic_algorithms_enabled(),

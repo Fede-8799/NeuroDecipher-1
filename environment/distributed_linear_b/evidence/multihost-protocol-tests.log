@@ -1,0 +1,20 @@
+test_transport (test_multihost.TransportTest.test_transport) ... score-2 sha256:e8f3471d8c8508d3e64b5b56e98e683be708ef8b5ffdaba3e37bcf98fa39a57e
+ok
+test_transport_rejects_changed_bytes (test_multihost.TransportTest.test_transport_rejects_changed_bytes) ... ok
+test_transport_rejects_wrong_member (test_multihost.TransportTest.test_transport_rejects_wrong_member) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.004s
+
+OK
+test_duplicate_runner_rejected (test_multihost.HostTest) ... ok
+test_incompatible_host_probe (test_multihost.HostTest) ... ok
+test_same_pid_allowed_on_distinct_hosts (test_multihost.HostTest) ... PILOT_BOUND_VJP {"processes": [], "hosts": ["simulated-host-0", "simulated-host-1", "simulated-host-2", "simulated-host-3"], "blocks": 4, "objective_sha256": "c3a9f8b68fcc6fdaef51541fe1e50416392a9b64c802567c5c2d901d8ad1412c"}
+ok
+test_shard_from_wrong_host_rejected (test_multihost.HostTest) ... ok
+test_stale_attempt_rejected (test_multihost.HostTest) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.484s
+
+OK

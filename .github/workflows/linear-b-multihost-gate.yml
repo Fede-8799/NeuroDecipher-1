@@ -1,0 +1,115 @@
+name: Linear B four-runner equivalence gate
+on:
+  push:
+    branches: ['research/linear-b-finalization-replay']
+    paths: ['environment/distributed_linear_b/MULTIHOST_START']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: linear-b-four-runner-equivalence
+  cancel-in-progress: false
+
+jobs:
+  rank:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: true
+      max-parallel: 4
+      matrix:
+        rank: [0, 1, 2, 3]
+    env:
+      RANK: ${{ matrix.rank }}
+      GH_TOKEN: ${{ github.token }}
+      PILOT_MULTIHOST: '1'
+      PILOT_REQUIRE_OBJECTIVE_BINDING: '1'
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/linear-b-distributed-runtime
+      - name: Record this runner's numeric fingerprint
+        run: bash environment/distributed_linear_b/run.sh host-gate capture --rank "$RANK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lb-${{ github.run_id }}-${{ github.run_attempt }}-host-${{ matrix.rank }}
+          path: exchange/host-${{ matrix.rank }}/fingerprint.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Verify all four distinct compatible runners
+        run: |
+          for rank in 0 1 2 3; do
+            if [[ "$rank" != "$RANK" ]]; then
+              python3.12 environment/distributed_linear_b/rendezvous.py "host-$rank" "exchange/host-$rank" fingerprint.json --timeout 600
+            fi
+          done
+          bash environment/distributed_linear_b/run.sh host-gate verify --rank "$RANK"
+      - name: Run the unchanged serial reference on rank zero
+        if: matrix.rank == 0
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          echo "0e8099cd9f02c36fc14599d9bc12836489816c0b1d17f471e723b98c978b10fa  $RUNNER_TEMP/source.cog" | sha256sum -c
+          bash environment/distributed_linear_b/run.sh initial --source "$RUNNER_TEMP/source.cog"
+      - uses: actions/upload-artifact@v4
+        if: matrix.rank == 0
+        with:
+          name: lb-${{ github.run_id }}-${{ github.run_attempt }}-initial
+          path: exchange/init.pt
+          retention-days: 7
+          if-no-files-found: error
+      - name: Receive the shared initializer
+        if: matrix.rank != 0
+        run: python3.12 environment/distributed_linear_b/rendezvous.py initial exchange init.pt
+      - name: Score this rank's blocks
+        run: bash environment/distributed_linear_b/run.sh score --count 4 --rank "$RANK" --out "exchange/score-$RANK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lb-${{ github.run_id }}-${{ github.run_attempt }}-score-${{ matrix.rank }}
+          path: exchange/score-${{ matrix.rank }}/part.pt
+          retention-days: 7
+          if-no-files-found: error
+      - name: Evaluate one global objective on rank zero
+        if: matrix.rank == 0
+        run: |
+          for rank in 1 2 3; do
+            python3.12 environment/distributed_linear_b/rendezvous.py "score-$rank" "exchange/score-$rank" part.pt --timeout 900
+          done
+          bash environment/distributed_linear_b/run.sh objective --count 4
+      - uses: actions/upload-artifact@v4
+        if: matrix.rank == 0
+        with:
+          name: lb-${{ github.run_id }}-${{ github.run_attempt }}-objective
+          path: exchange/objective.pt
+          retention-days: 7
+          if-no-files-found: error
+      - name: Receive the shared objective
+        if: matrix.rank != 0
+        run: python3.12 environment/distributed_linear_b/rendezvous.py objective exchange objective.pt --timeout 900
+      - name: Differentiate this rank's blocks
+        run: bash environment/distributed_linear_b/run.sh backward --count 4 --rank "$RANK" --out "exchange/backward-$RANK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lb-${{ github.run_id }}-${{ github.run_attempt }}-backward-${{ matrix.rank }}
+          path: exchange/backward-${{ matrix.rank }}/part.pt
+          retention-days: 7
+          if-no-files-found: error
+      - name: Apply Adam and verify the full updated state on rank zero
+        if: matrix.rank == 0
+        run: |
+          for rank in 1 2 3; do
+            python3.12 environment/distributed_linear_b/rendezvous.py "backward-$rank" "exchange/backward-$rank" part.pt --timeout 1200
+          done
+          bash environment/distributed_linear_b/run.sh finalize --count 4
+      - uses: actions/upload-artifact@v4
+        if: matrix.rank == 0 && always() && !cancelled()
+        with:
+          name: lb-${{ github.run_id }}-${{ github.run_attempt }}-result
+          path: |
+            result/report.json
+            result/checkpoint.pt
+          retention-days: 7
