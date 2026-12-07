@@ -36,9 +36,14 @@ def fingerprint(rank):
     generator = torch.Generator().manual_seed(74824)
     x = torch.rand((16, 32, 11), generator=generator, requires_grad=True)
     w = torch.rand((20, 32, 3), generator=generator, requires_grad=True)
-    y = torch.nn.functional.conv1d(x, w, padding=1).log_softmax(dim=1)
-    z = torch.logsumexp(y.flatten(1) @ y.flatten(1).T, dim=0).sum()
-    g = torch.autograd.grad(z, (x, w))
+    conv = torch.nn.functional.conv1d(x, w, padding=1)
+    y = conv.log_softmax(dim=1)
+    gram = y.flatten(1) @ y.flatten(1).T
+    z = torch.logsumexp(gram, dim=0).sum()
+    g = torch.autograd.grad(z, (x, w), retain_graph=True)
+    stages = torch.autograd.grad(z, (gram, y, conv))
+    stage_hashes = {name: hashlib.sha256(t.detach().contiguous().numpy().tobytes()).hexdigest()
+                    for name, t in zip(("d_gram", "d_log_softmax", "d_conv"), stages)}
     probe = hashlib.sha256()
     values = []
     for t in (y, z, *g):
@@ -58,11 +63,12 @@ def fingerprint(rank):
                     runtime_lock=digest(Path("environment/distributed_linear_b/vendor.json")),
                     parallel=torch.__config__.parallel_info(),
                     env={k: os.environ.get(k) for k in ("ATEN_CPU_CAPABILITY", "MKL_CBWR",
-                         "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "PYTHONHASHSEED")},
+                         "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "PYTHONHASHSEED",
+                         "MKL_ENABLE_INSTRUCTIONS", "MKL_DYNAMIC", "OMP_DYNAMIC", "OPENBLAS_CORETYPE")},
                     threads=torch.get_num_threads(), interop=torch.get_num_interop_threads(),
                     mkldnn=torch.backends.mkldnn.enabled,
                     deterministic=torch.are_deterministic_algorithms_enabled(), probe=probe.hexdigest(),
-                    probe_values=values))
+                    probe_values=values, stage_hashes=stage_hashes))
 
 
 def boot_id():
@@ -82,7 +88,8 @@ def verify(root, run, attempt, commit):
     # tolerance; the full model/Adam gate remains independently mandatory.
     reference = records[0]["stack"]
     audit = []
-    ignored = {"cpu", "probe", "probe_values"}
+    ignored = {"cpu", "probe", "probe_values", "stage_hashes"}
+    assert all(os.environ.get(k) == v for k, v in reference["env"].items()), "Current runtime does not match negotiated profile"
     for record in records:
         stack = record["stack"]
         rank = record["rank"]
@@ -106,7 +113,10 @@ def verify(root, run, attempt, commit):
             bad = int(np.count_nonzero(delta > limit))
             stats.append(dict(tensor=i, max_abs=float(delta.max()), max_scaled=float((delta/limit).max()), outside=bad))
         assert h.hexdigest() == stack["probe"], ("probe payload digest", rank)
-        audit.append(dict(rank=rank, cpu_equal=stack["cpu"] == reference["cpu"], probe_hash_equal=stack["probe"] == reference["probe"], tensors=stats))
+        audit.append(dict(rank=rank, cpu_equal=stack["cpu"] == reference["cpu"],
+                          probe_hash_equal=stack["probe"] == reference["probe"],
+                          cpu_model={k: stack["cpu"].get(k) for k in ("vendor_id","cpu family","model","stepping")},
+                          stage_hash_equal={k: v == reference["stage_hashes"][k] for k, v in stack["stage_hashes"].items()}, tensors=stats))
     print("PILOT_HOST_NUMERIC_AUDIT", json.dumps(audit, sort_keys=True), flush=True)
     if any(t["outside"] for row in audit for t in row["tensors"]):
         raise ValueError("Cross-host numerical probe outside unchanged pilot tolerance")
