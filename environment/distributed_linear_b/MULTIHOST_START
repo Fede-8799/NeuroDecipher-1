@@ -1,2 +1,2 @@
-2026-12-07T11:26:43Z
-Equivalence pilot admission: 15 active, 0 queued, 1 Esperanto slot reserved, 4 standard runners, ceiling 20.
+2026-12-07: four-runner numerical compatibility revalidation
+Strict stack and artifact provenance; actual finite probe comparison at original ATOL=1e-6, RTOL=1e-5; final Adam gate unchanged. Bounded artifact retries. No scale-up before scientific pass.
