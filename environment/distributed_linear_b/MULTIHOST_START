@@ -1,2 +1,2 @@
-2026-12-07: four-runner numerical compatibility revalidation
-Strict stack and artifact provenance; actual finite probe comparison at original ATOL=1e-6, RTOL=1e-5; final Adam gate unchanged. Bounded artifact retries. No scale-up before scientific pass.
+2026-12-07: four-host reproducible CPU profile negotiation
+Try AVX2 strict, SSE4.2 and compatible profiles on the same hosts. Require all four original numeric probes to pass without tolerance changes before reference or distributed work. Record backward-stage hashes and bind profile to every subsequent process.
