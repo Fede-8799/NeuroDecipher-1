@@ -27,28 +27,27 @@ jobs:
       PILOT_MULTIHOST: '1'
       PILOT_REQUIRE_OBJECTIVE_BINDING: '1'
       ATEN_CPU_CAPABILITY: default
-      MKL_CBWR: COMPATIBLE
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: ./.github/actions/linear-b-distributed-runtime
-      - name: Record this runner's numeric fingerprint
-        run: bash environment/distributed_linear_b/run.sh host-gate capture --rank "$RANK"
+      - name: Probe three fixed numerical profiles on this runner
+        run: python3.12 environment/distributed_linear_b/profile_gate.py capture --rank "$RANK"
       - uses: actions/upload-artifact@v4
         with:
-          name: lb-${{ github.run_id }}-${{ github.run_attempt }}-host-${{ matrix.rank }}
-          path: exchange/host-${{ matrix.rank }}/fingerprint.json
+          name: lb-${{ github.run_id }}-${{ github.run_attempt }}-profiles-${{ matrix.rank }}
+          path: exchange/profile-host-${{ matrix.rank }}/
           retention-days: 7
           if-no-files-found: error
       - name: Verify all four distinct compatible runners
         run: |
           for rank in 0 1 2 3; do
             if [[ "$rank" != "$RANK" ]]; then
-              python3.12 environment/distributed_linear_b/rendezvous.py "host-$rank" "exchange/host-$rank" fingerprint.json --timeout 600
+              python3.12 environment/distributed_linear_b/rendezvous.py "profiles-$rank" "exchange/profile-host-$rank" avx2-strict.json sse42.json compatible.json --timeout 600
             fi
           done
-          bash environment/distributed_linear_b/run.sh host-gate verify --rank "$RANK"
+          python3.12 environment/distributed_linear_b/profile_gate.py select --rank "$RANK"
       - name: Run the unchanged serial reference on rank zero
         if: matrix.rank == 0
         run: |
