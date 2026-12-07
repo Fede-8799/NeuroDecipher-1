@@ -406,19 +406,20 @@ def finalize(root,count,out):
     out.mkdir(parents=True,exist_ok=True)
     started=json.loads((root/"start.json").read_text())["start"]
     replay=bool(os.environ.get("PILOT_REPLAY_RUN"))
+    bound_replay=os.environ.get("PILOT_REQUIRE_OBJECTIVE_BINDING") == "1"
     wall=None if replay else time.time()-started+b["plan_seconds"]
     reduce=time.perf_counter()-start
     compute=b["plan_seconds"]+max(v["score_seconds"])+v["aggregate_seconds"]+max(times)+reduce
     failures=gradient_failures+control_failures+local_failures+state_failures
     report=dict(verified_updates=0 if failures else 1,train=735,dev=92,reach=92,workers=count,atol=ATOL,rtol=RTOL,
       serial_seconds=ref["seconds"],serial_score_seconds=ref["score_seconds"],serial_rss_mib=ref["rss"],
-      distributed_wall_seconds=wall,distributed_compute_lower_bound_seconds=compute,
+      distributed_wall_seconds=wall,distributed_compute_lower_bound_seconds=None if bound_replay else compute,
       distributed_overhead_seconds=None if replay else wall-compute,distributed_worker_max_rss_mib=max(v["score_rss"]+mem),
       speedup_wall=None if replay else ref["seconds"]/wall,score_workers_seconds=v["score_seconds"],backward_workers_seconds=times,
       hypothetical_3000_hours=None if replay else 3000*wall/3600,checkpoint_sha256=None,
       replay_only=replay,source_run=b["run_id"],source_attempt=b["attempt"],
       init_sha256=digest, objective_sha256=sha(root/"objective.pt"),
-      distinct_backward_processes_required=os.environ.get("PILOT_REQUIRE_OBJECTIVE_BINDING") == "1",
+      distinct_backward_processes_required=bound_replay,
       gradient_failures=gradient_failures,control_failures=control_failures,
       local_adam_failures=local_failures,state_failures=state_failures,
       mkldnn_enabled=torch.backends.mkldnn.enabled,deterministic=torch.are_deterministic_algorithms_enabled(),

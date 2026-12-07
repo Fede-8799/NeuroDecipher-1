@@ -1,0 +1,54 @@
+Lineare B 100% — replay numerico locale, 2026-12-07 UTC
+PILOT_PART backward 3 4 23 385.3483379680001 2090.91015625
+PILOT_PART score 3 4 23 126.02152249400001 1346.01953125
+PILOT_PART backward 1 4 23 375.91719489600007 2136.55859375
+PILOT_PART backward 2 4 23 385.7156394849999 2105.609375
+PILOT_PART backward 0 4 23 375.4639829580001 2116.828125
+PILOT_BOUND_VJP {"processes": [25, 26, 95, 100], "blocks": 92, "objective_sha256": "704ec57a82bb5e205dd2fe03460e52d64a42a3da0c33098d0c1213417f563873"}
+PILOT_ISOLATED_ADAM_CONTROL_COMPLETE
+PILOT_EQUIVALENCE_PASS {"verified_updates": 1, "train": 735, "dev": 92, "reach": 92, "workers": 4, "atol": 1e-06, "rtol": 1e-05, "serial_seconds": 2613.464387523, "serial_score_seconds": 733.132209565, "serial_rss_mib": 1775.68359375, "distributed_wall_seconds": null, "distributed_compute_lower_bound_seconds": null, "distributed_overhead_seconds": null, "distributed_worker_max_rss_mib": 2136.55859375, "speedup_wall": null, "score_workers_seconds": [184.51537392399996, 184.67709925400004, 184.39994660900004, 126.01824422300001], "backward_workers_seconds": [375.04308772800005, 375.64563398999996, 385.42302329099994, 385.0140896720002], "hypothetical_3000_hours": null, "checkpoint_sha256": "f00cf709973da75015f16b94fd49cda7efdf52a78082b993e2b6c31a4774bd47", "replay_only": true, "source_run": "47682376528", "source_attempt": "1", "init_sha256": "f4d57ecefae0c285ba857094fb30ff47dc7b8bf0941a9056c138c4d3a1ae9658", "objective_sha256": "704ec57a82bb5e205dd2fe03460e52d64a42a3da0c33098d0c1213417f563873", "distinct_backward_processes_required": true, "gradient_failures": [], "control_failures": [], "local_adam_failures": [], "state_failures": [], "mkldnn_enabled": false, "deterministic": true, "rng_protocol": "portable-inverted-bernoulli-v1", "scope": "one M update against a single-runner reference with portable dropout; original native RNG trajectory, historical trainer/solver integration and full E/M resume not yet validated"}
+identical score values 932715 equal alignment 1421.61865234375
+train 735 dev 92 candidates 1271 IPA 1269 blocks 92
+repaired seed 381774 4.3655745685100555e-09 alignment seed equal True
+corpus_sha256 0e8099cd9f02c36fc14599d9bc12836489816c0b1d17f471e723b98c978b10fa split_sha256 8c73a693831218770805fec2ecd4c07a4d557588d6291b611afa31ca00778164 06582f418b9e7ec16b2e95c8fe0f61f419cff5b4e21ba710e71d0514e75b3300
+init_sha256 f4d57ecefae0c285ba857094fb30ff47dc7b8bf0941a9056c138c4d3a1ae9658 reference_sha256 167b01471d4c489ed4a735b38c4b20638de2e40d6d1a79a71cd48a3b2f1e5ca5 objective_sha256 704ec57a82bb5e205dd2fe03460e52d64a42a3da0c33098d0c1213417f563873
+PILOT_BOUND_VJP {"processes": [100000, 100001, 100002, 100003], "blocks": 4, "objective_sha256": "c20aaada23c3a87e346a14f1e72b867303957ae625267cef531fcc92412c84c4"}
+rejected objective_sha
+rejected pid
+rejected rank
+rejected items
+{
+  "checkpoint_sha256": "f00cf709973da75015f16b94fd49cda7efdf52a78082b993e2b6c31a4774bd47",
+  "max_parameter_error": 0.0,
+  "weights_not_bitwise_equal": 0,
+  "parts": [
+    {
+      "rank": 0,
+      "pid": 25,
+      "first": 0,
+      "last": 22,
+      "sha256": "d7991ca17ebf7371f0cb1982dfbad792e26dc04a1b0eb1007d6c684c12729a6b"
+    },
+    {
+      "rank": 1,
+      "pid": 26,
+      "first": 23,
+      "last": 45,
+      "sha256": "dd01e761414484db2efb5c452c5b7210b15498c4a467276ccafc9c43cda191c2"
+    },
+    {
+      "rank": 2,
+      "pid": 95,
+      "first": 46,
+      "last": 68,
+      "sha256": "68e4e05479c26e2e67016463041a70868cec10a7ed130a52b2e4a970627d6a4d"
+    },
+    {
+      "rank": 3,
+      "pid": 100,
+      "first": 69,
+      "last": 91,
+      "sha256": "99e2cef336751410ec5564be5ec845156fc7f9a0b95aea3c5b1887e1196e1dff"
+    }
+  ]
+}
