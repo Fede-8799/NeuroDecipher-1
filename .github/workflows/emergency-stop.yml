@@ -1,0 +1,33 @@
+name: Emergency stop all runs
+on:
+  push:
+    branches: [ops/emergency-stop-20261207]
+    paths: [.github/workflows/emergency-stop.yml]
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Cancel every other nonterminal run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 20); do
+            ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" --jq '.workflow_runs[] | select(.status != "completed") | .id' | grep -vx "$GITHUB_RUN_ID" || true)
+            if [ -z "$ids" ]; then
+              echo "No other nonterminal runs remain."
+              exit 0
+            fi
+            for id in $ids; do
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/cancel" || gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/force-cancel" || true
+            done
+            sleep 10
+          done
+          echo "Could not verify all runs stopped"
+          exit 1
