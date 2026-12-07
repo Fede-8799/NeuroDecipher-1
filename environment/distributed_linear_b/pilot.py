@@ -277,7 +277,9 @@ def worker(mode, root, out, count, rank):
     blocks=chunks(t)
     idx=list(bounds(count,rank,len(blocks)))
     assert idx
+    objective_sha = None
     if mode=="backward":
+        objective_sha = sha(root/"objective.pt")
         v=load(root/"objective.pt")
         assert v["init_sha"]==digest and v["count"]==count and v["step"]==0
     started=time.perf_counter()
@@ -298,6 +300,7 @@ def worker(mode, root, out, count, rank):
         actual=torch.get_rng_state()
         assert torch.equal(actual,b["rng"][i+1]), ("RNG",mode,rank,i,hashlib.sha256(actual.numpy().tobytes()).hexdigest(),hashlib.sha256(b["rng"][i+1].numpy().tobytes()).hexdigest())
     save(dict(step=0,init_sha=digest,count=count,rank=rank,mode=mode,items=payload,
+              objective_sha=objective_sha, pid=os.getpid(),
               seconds=time.perf_counter()-started,rss=rss()),out/"part.pt")
     print("PILOT_PART",mode,rank,count,len(idx),time.perf_counter()-started,rss(),flush=True)
 
@@ -307,14 +310,25 @@ def collect(root, mode, count):
     entries=[]
     times=[]
     memories=[]
+    objective_sha = sha(root/"objective.pt") if mode == "backward" else None
+    bound_replay = mode == "backward" and os.environ.get("PILOT_REQUIRE_OBJECTIVE_BINDING") == "1"
+    worker_pids = set()
     for rank in range(count):
         p=load(root/f"{mode}-{rank}"/"part.pt")
         assert (p["init_sha"],p["step"],p["mode"],p["count"],p["rank"])==(digest,0,mode,count,rank)
+        if bound_replay or p.get("objective_sha") is not None:
+            assert p["objective_sha"] == objective_sha, ("objective digest", rank)
+        if bound_replay:
+            assert p["pid"] != os.getpid() and p["pid"] not in worker_pids
+            worker_pids.add(p["pid"])
         assert [x[0] for x in p["items"]]==list(bounds(count,rank,len(b["rng"])-1))
         entries.extend(p["items"])
         times.append(p["seconds"])
         memories.append(p["rss"])
     assert [e[0] for e in entries]==list(range(len(b["rng"])-1))
+    if bound_replay:
+        print("PILOT_BOUND_VJP", json.dumps(dict(processes=sorted(worker_pids),
+              blocks=len(entries), objective_sha256=objective_sha)), flush=True)
     return b,entries,times,memories,digest
 
 def objective(root,count):
@@ -403,6 +417,8 @@ def finalize(root,count,out):
       speedup_wall=None if replay else ref["seconds"]/wall,score_workers_seconds=v["score_seconds"],backward_workers_seconds=times,
       hypothetical_3000_hours=None if replay else 3000*wall/3600,checkpoint_sha256=None,
       replay_only=replay,source_run=b["run_id"],source_attempt=b["attempt"],
+      init_sha256=digest, objective_sha256=sha(root/"objective.pt"),
+      distinct_backward_processes_required=os.environ.get("PILOT_REQUIRE_OBJECTIVE_BINDING") == "1",
       gradient_failures=gradient_failures,control_failures=control_failures,
       local_adam_failures=local_failures,state_failures=state_failures,
       mkldnn_enabled=torch.backends.mkldnn.enabled,deterministic=torch.are_deterministic_algorithms_enabled(),
