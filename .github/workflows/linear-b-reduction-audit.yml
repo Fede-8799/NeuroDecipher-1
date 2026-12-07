@@ -1,0 +1,144 @@
+name: Linear B reduction and Adam audit (saved four-host gradients)
+on:
+  push:
+    branches: ['research/linear-b-finalization-replay']
+    paths: ['.github/workflows/linear-b-reduction-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 95
+    env:
+      PILOT_REPLAY_RUN: '47812558585'
+      PILOT_REPLAY_ATTEMPT: '1'
+      PILOT_MULTIHOST: '1'
+      PILOT_REQUIRE_OBJECTIVE_BINDING: '1'
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+      MKL_ENABLE_INSTRUCTIONS: SSE4_2
+      OPENBLAS_CORETYPE: Nehalem
+      MKL_DYNAMIC: 'FALSE'
+      OMP_DYNAMIC: 'FALSE'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/linear-b-distributed-runtime
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-initial
+          path: exchange
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-objective
+          path: exchange
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-backward-0
+          path: exchange/backward-0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-backward-1
+          path: exchange/backward-1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-backward-2
+          path: exchange/backward-2
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-backward-3
+          path: exchange/backward-3
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-score-0
+          path: exchange/score-0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-score-1
+          path: exchange/score-1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-score-2
+          path: exchange/score-2
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-score-3
+          path: exchange/score-3
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-profiles-0
+          path: exchange/host-0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-profiles-1
+          path: exchange/host-1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-profiles-2
+          path: exchange/host-2
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47812558585'
+          name: lb-47812558585-1-profiles-3
+          path: exchange/host-3
+      - name: Restore selected historical numeric profile
+        run: |
+          set -euo pipefail
+          for rank in 0 1 2 3; do
+            cp "exchange/host-$rank/compatible.json" "exchange/host-$rank/fingerprint.json"
+          done
+          echo "ba94298cd18b89c9cf55a892d2423f3723f2c7c8bd6018306ad2ed001ca316ea  exchange/init.pt" | sha256sum -c -
+          echo "4f52882118b3668b970cd2753f0ad4dba0b7bf1ec86c47b6b5dc60628cc8128b  exchange/objective.pt" | sha256sum -c -
+      - name: Recompute only the independent serial reference (not published by prior run)
+        run: |
+          set -eo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/modern/reproduction:$GITHUB_WORKSPACE/modern/reproduction/diagnostics:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 PYTHONHASHSEED=0 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+          python -m py_compile environment/distributed_linear_b/reduction_audit.py
+          python environment/distributed_linear_b/reduction_audit.py serial
+      - name: Compare four reduction strategies and isolate Adam
+        run: |
+          set -eo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/modern/reproduction:$GITHUB_WORKSPACE/modern/reproduction/diagnostics:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 PYTHONHASHSEED=0 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+          python environment/distributed_linear_b/reduction_audit.py audit
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: linear-b-reduction-audit
+          path: |
+            result/reduction-audit.json
+            exchange/reference.pt
+          if-no-files-found: warn
+          retention-days: 14
