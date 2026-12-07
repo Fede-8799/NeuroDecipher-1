@@ -17,9 +17,21 @@ def receive(kind, dest, names, timeout):
     name = f"lb-{run}-{attempt}-{kind}"
     job_deadline = time.monotonic() + timeout
     while True:
-        response = subprocess.run(
-            ["gh", "api", "/repos/" + repo + f"/actions/runs/{run}/artifacts?name={name}&per_page=100"],
-            capture_output=True, text=True, check=True)
+        try:
+            response = subprocess.run(
+                ["gh", "api", "/repos/" + repo + f"/actions/runs/{run}/artifacts?name={name}&per_page=100"],
+                capture_output=True, text=True, timeout=max(1, min(45, job_deadline-time.monotonic())))
+        except subprocess.TimeoutExpired as exc:
+            if time.monotonic() >= job_deadline:
+                raise TimeoutError(name) from exc
+            print(f"Retrying timed-out lookup {name}", flush=True)
+            continue
+        if response.returncode:
+            if time.monotonic() >= job_deadline:
+                raise TimeoutError(f"Artifact lookup {name}: {response.stderr[-500:]}")
+            print(f"Retrying artifact lookup {name}: {response.stderr[-300:]}", flush=True)
+            time.sleep(5)
+            continue
         response = json.loads(response.stdout)
         artifacts = response["artifacts"]
         if artifacts:
@@ -35,8 +47,18 @@ def receive(kind, dest, names, timeout):
 
     dest.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryFile() as archive:
-        subprocess.run(["gh", "api", f"/repos/{repo}/actions/artifacts/{artifact['id']}/zip"],
-                       stdout=archive, check=True)
+        while True:
+            archive.seek(0)
+            archive.truncate()
+            try:
+                subprocess.run(["gh", "api", f"/repos/{repo}/actions/artifacts/{artifact['id']}/zip"],
+                               stdout=archive, check=True, timeout=max(1, min(120, job_deadline-time.monotonic())))
+                break
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                if time.monotonic() >= job_deadline:
+                    raise TimeoutError(f"Artifact download {name}") from exc
+                print(f"Retrying artifact download {name}", flush=True)
+                time.sleep(5)
         archive.seek(0)
         actual = "sha256:" + hashlib.file_digest(archive, "sha256").hexdigest()
         if actual != artifact["digest"]:
