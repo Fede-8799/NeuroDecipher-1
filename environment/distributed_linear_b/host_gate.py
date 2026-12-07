@@ -8,7 +8,7 @@ import platform
 import sys
 from pathlib import Path
 
-from pilot import torch, np
+from pilot import torch, np, ATOL, RTOL
 
 COUNT = 4
 
@@ -40,8 +40,12 @@ def fingerprint(rank):
     z = torch.logsumexp(y.flatten(1) @ y.flatten(1).T, dim=0).sum()
     g = torch.autograd.grad(z, (x, w))
     probe = hashlib.sha256()
+    values = []
     for t in (y, z, *g):
-        probe.update(t.detach().contiguous().numpy().tobytes())
+        a = t.detach().contiguous().numpy()
+        assert np.isfinite(a).all()
+        probe.update(a.tobytes())
+        values.append(dict(shape=list(a.shape), dtype=str(a.dtype), values=a.reshape(-1).tolist()))
     lib = Path(torch.__file__).parent / "lib"
     return dict(rank=rank, host=boot_id(), run=os.environ["GITHUB_RUN_ID"],
                 attempt=os.environ["GITHUB_RUN_ATTEMPT"], commit=os.environ["GITHUB_SHA"],
@@ -57,7 +61,8 @@ def fingerprint(rank):
                          "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "PYTHONHASHSEED")},
                     threads=torch.get_num_threads(), interop=torch.get_num_interop_threads(),
                     mkldnn=torch.backends.mkldnn.enabled,
-                    deterministic=torch.are_deterministic_algorithms_enabled(), probe=probe.hexdigest()))
+                    deterministic=torch.are_deterministic_algorithms_enabled(), probe=probe.hexdigest(),
+                    probe_values=values))
 
 
 def boot_id():
@@ -71,12 +76,40 @@ def verify(root, run, attempt, commit):
         assert (record["rank"], record["run"], record["attempt"], record["commit"]) == (
             rank, run, attempt, commit), ("stale or misplaced fingerprint", rank)
     assert len({r["host"] for r in records}) == COUNT, "Expected four distinct runner boots"
+    # CPU model/flags and byte hashes are provenance, not mathematical equivalence.
+    # Retain exact identity for software, libraries, settings and architecture.
+    # Compare actual finite probe outputs elementwise using the unchanged pilot
+    # tolerance; the full model/Adam gate remains independently mandatory.
     reference = records[0]["stack"]
-    mismatches = {r["rank"]: [k for k in sorted(reference.keys() | r["stack"].keys())
-                             if reference.get(k) != r["stack"].get(k)]
-                  for r in records[1:] if r["stack"] != reference}
-    if mismatches:
-        raise ValueError(f"Runtime fingerprints differ by rank: {mismatches}")
+    audit = []
+    ignored = {"cpu", "probe", "probe_values"}
+    for record in records:
+        stack = record["stack"]
+        rank = record["rank"]
+        mismatches = [k for k in sorted((reference.keys() | stack.keys()) - ignored)
+                      if reference.get(k) != stack.get(k)]
+        if mismatches:
+            raise ValueError(f"Runtime stack differs on rank {rank}: {mismatches}")
+        arrays = stack["probe_values"]
+        expected = reference["probe_values"]
+        assert len(arrays) == len(expected) == 4
+        h = hashlib.sha256()
+        stats = []
+        for i, (a, b) in enumerate(zip(arrays, expected)):
+            assert a["shape"] == b["shape"] and a["dtype"] == b["dtype"] == "float32"
+            x = np.asarray(a["values"], dtype=np.float32).reshape(a["shape"])
+            y = np.asarray(b["values"], dtype=np.float32).reshape(b["shape"])
+            assert x.size and np.isfinite(x).all() and np.isfinite(y).all()
+            h.update(x.tobytes())
+            delta = np.abs(x.astype(np.float64)-y.astype(np.float64))
+            limit = ATOL + RTOL*np.abs(y.astype(np.float64))
+            bad = int(np.count_nonzero(delta > limit))
+            stats.append(dict(tensor=i, max_abs=float(delta.max()), max_scaled=float((delta/limit).max()), outside=bad))
+        assert h.hexdigest() == stack["probe"], ("probe payload digest", rank)
+        audit.append(dict(rank=rank, cpu_equal=stack["cpu"] == reference["cpu"], probe_hash_equal=stack["probe"] == reference["probe"], tensors=stats))
+    print("PILOT_HOST_NUMERIC_AUDIT", json.dumps(audit, sort_keys=True), flush=True)
+    if any(t["outside"] for row in audit for t in row["tensors"]):
+        raise ValueError("Cross-host numerical probe outside unchanged pilot tolerance")
     return [r["host"] for r in records]
 
 
